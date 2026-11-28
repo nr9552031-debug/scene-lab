@@ -1,0 +1,21 @@
+{
+  "name": "scene-lab",
+  "productName": "Scene Lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An evolving, Bryce-like 3D landscape prototype (three.js). Will move into Lumen later.",
+  "main": "scene-lab/main.js",
+  "scripts": {
+    "start": "node node_modules/electron/cli.js .",
+    "serve": "python3 -m http.server 8765",
+    "dist:mac": "electron-builder -c scene-lab/builder.json --mac --arm64 --x64",
+    "dist:win": "electron-builder -c scene-lab/builder.json --win --x64"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

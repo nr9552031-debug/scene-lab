@@ -6,7 +6,7 @@ const { app, BrowserWindow, protocol, net, Menu, shell } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-const ROOT = path.join(__dirname, '..'); // Lumen-current (or the packaged app folder)
+const ROOT = path.join(__dirname, '..'); // the repo root (or the packaged app folder)
 const PAGE = 'lab://app/scripts/scene-evolve-proto.html';
 
 protocol.registerSchemesAsPrivileged([

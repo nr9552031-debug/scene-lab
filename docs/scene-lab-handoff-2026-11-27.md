@@ -1,19 +1,21 @@
 # Scene Lab: handoff (updated end of 2026-11-27)
 
-Start here. Full detail of every feature is in `docs/scene-lab-notes.md` (one section per feature, newest at the bottom, just above "Owner preferences").
+Start here. **Since 2026-11-28 Scene Lab has its own repo (`nr9552031-debug/scene-lab`), cloned at `~/Desktop/lumen-brain/scene-lab`; paths below are relative to it.** Lumen still has an older copy in `Lumen-current/` until the owner decides what to do with it.
+
+ Full detail of every feature is in `docs/scene-lab-notes.md` (one section per feature, newest at the bottom, just above "Owner preferences").
 
 ## What Scene Lab is
 A standalone three.js prototype: an evolving, Bryce-like 3D landscape with many worlds (it starts in the Subterranean cave world), stages, seasons, a GPU murmuration flock that can become fish, a herd, ants, a ghoul or a dolphin, the owner's drawings, and a little model of the owner. It runs fully offline (three.js comes from Lumen's own `node_modules`).
 
 ## Where things are
-- The app: `Lumen-current/scripts/scene-evolve-proto.html` (one file, ~3,800 lines: HTML, CSS, JS, GLSL).
-- The owner's drawings: `Lumen-current/scripts/scene-lab-art/` (`art.js`, `sheets/`, numbered jpgs, viewer `sheet.html`). `scene-lab-art/me/` holds three photo cut-outs of the owner. They are **not used any more** and are kept out of git through `.git/info/exclude`. Never commit or publish them; ask the owner before deleting them.
+- The app: `scripts/scene-evolve-proto.html` (one file, ~3,800 lines: HTML, CSS, JS, GLSL).
+- The owner's drawings: `scripts/scene-lab-art/` (`art.js`, `sheets/`, numbered jpgs, viewer `sheet.html`). `scene-lab-art/me/` holds three photo cut-outs of the owner. They are **not used any more** and are kept out of git through `.git/info/exclude`. Never commit or publish them; ask the owner before deleting them.
 - Screenshots: `docs/scene-lab-shots/` (no photos of the owner). Shots that show the owner's model are in `media/scene-lab-me/` (git-ignored).
-- Dev bench: `Lumen-current/scripts/scene-lab-bench.js`.
+- Dev bench: `scripts/scene-lab-bench.js`.
 
 ## How to run it
-- **As an app (no server, since 2026-11-28):** `cd ~/Desktop/lumen-brain/Lumen-current && npm run dist:scene-lab:mac` builds Scene Lab into `installers/lumen-builds/scene-lab/` (open the .dmg, drag to Applications). `npm run scene-lab` runs it without building. Code: `Lumen-current/scene-lab/`.
-- Owner (Terminal): `cd ~/Desktop/lumen-brain/Lumen-current && python3 -m http.server 8765`, then open http://localhost:8765/scripts/scene-evolve-proto.html. It needs a local server because browsers won't load ES modules from a file.
+- **As an app (no server, since 2026-11-28):** `cd ~/Desktop/lumen-brain/scene-lab && npm run dist:mac` builds Scene Lab into `installers/lumen-builds/scene-lab/` (open the .dmg, drag to Applications). `npm start` runs it without building. Code: `scene-lab/`.
+- Owner (Terminal): `cd ~/Desktop/lumen-brain/scene-lab && npm run serve`, then open http://localhost:8765/scripts/scene-evolve-proto.html. It needs a local server because browsers won't load ES modules from a file.
 - Claude Code: `.claude/launch.json` has `scene-lab-proto` (same server, port 8765) for the preview pane.
 - Testing hooks: `window.__proto` (go, switchEnv, setCamMode, setLife, opts, cam, FL, ME, meToggle, U, renderer, ...). Shader health: `__proto.renderer.info.programs.filter(p=>p.diagnostics&&!p.diagnostics.runnable)`. Profiler: `window.__prof = true; __perf(true)` to reset, then `__perf()` gives the median, p95 and max of CPU and GPU ms. A hidden or background preview pane throttles the clock and frame rate, so measure only while the pane is visible.
 
@@ -39,7 +41,7 @@ Earlier that day (another session): crown shyness, flock through drawings, murmu
 - The owner hasn't confirmed that the glitches are gone. If they still see some, ask what it looks like (camera jump, stutter, flicker) and where.
 - Not verified: bare winter trees after a fix, Crystal caves up close, the ghoul in Wander mode.
 - Ideas not done: the Wander camera doesn't follow the dolphin (the owner uses Follow flock for that); settings aren't remembered across reloads.
-- Uncommitted files from other sessions (left as they were): `docs/bryce-workflow.md` (edited), `docs/lumen-code-2026-11-26.txt`, `docs/scene-lab-code.txt` (code dumps), `Lumen-current/scripts/scene-evolve-before.html` (an older copy of the app).
+- Uncommitted files from other sessions (left as they were): `docs/bryce-workflow.md` (edited), `docs/lumen-code-2026-11-26.txt`, `docs/scene-lab-code.txt` (code dumps), `scripts/scene-evolve-before.html` (an older copy of the app).
 - Moving Scene Lab into the Lumen app: only when the owner asks. Lumen is Electron and already loads its pages from files and ships three.js, so it will stay offline.
 
 ## Rules (from the owner)

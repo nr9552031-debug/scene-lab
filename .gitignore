@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+# photos of the owner: never commit or publish
+scripts/scene-lab-art/me/
