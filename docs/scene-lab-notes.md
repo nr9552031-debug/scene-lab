@@ -175,6 +175,15 @@ A real-time, Bryce-like evolving landscape prototype built with three.js. It sta
 - Checked in the preview: shaders compile; soar and fight read as two raptors; lock, cartwheel and release seen. Screenshots: `docs/scene-lab-shots/eagles-*.jpg`.
 - Ideas: more creatures for other worlds in the same way (owner: "expand on that idea greatly").
 
+## Giant camel (2026-11-27)
+- Owner: next creature, a giant camel in the Sahara.
+- Flock tab → "The flock is" row → **Giant camel** (Sahara only; key C; waits for Transition in Hold mode).
+- Body (`FU.uCmlT`, `CML_G` = 25× life size, about 60 m long and 55 m tall): barrel, hump, a neck that dips forward then rises, head and ears, four legs with wide pads, tail, plus 7% "dust" agents. w = part (0 torso/hump, 1 neck/head, 2 + leg·0.25 + along·0.2 for legs, 3 tail, 4 + leg·0.25 for dust).
+- Shader (`cmlLeg`): a real camel **pace** (both legs on a side together, left and right half a cycle apart); thigh swing plus a knee that lifts the foot on the forward swing; legs fold into a lump under the body when it lies down. Head bobs twice per stride, tail swishes, dust streams back and up off each foot while walking.
+- Behaviour (`FL.cml` in `flockStep`): walks at 7 m/s × flock Speed (the gait rate is matched to the stride so feet don't skate), wandering, and turns back if it gets 450 m from you. It follows the dunes (front and back feet heights set the pitch) and sways side to side with the pace. Every 40–65 s it lies down **front first, then back**, rests ~8 s, then gets up **back end first** (pitching forward), then front, as real camels do.
+- Camera: Follow flock watches side-on from 200 m, circling slowly; while it lies down it comes in to 140 m and rises so the dunes don't hide it.
+- Checked in the preview: walk, lying down, resting and rising all seen. Screenshots: `docs/scene-lab-shots/camel-*.jpg`.
+
 ## Owner preferences (from this work)
 - Smooth, seamless, psychedelic; avoid generic "AI slop" looks. Lots of visible control, but no redundant controls (e.g. the flock camera lives only in the Camera tab).
 - Nothing auto-switches unless enabled; calm, steerable camera; transitions not too intense.
