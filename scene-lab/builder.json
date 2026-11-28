@@ -1,0 +1,70 @@
+{
+  "appId": "com.lumen.scenelab",
+  "productName": "Scene Lab",
+  "directories": {
+    "output": "../installers/lumen-builds/scene-lab"
+  },
+  "extraMetadata": {
+    "main": "scene-lab/main.js",
+    "name": "scene-lab",
+    "productName": "Scene Lab"
+  },
+  "files": [
+    "package.json",
+    "scene-lab/main.js",
+    "scripts/scene-evolve-proto.html",
+    "scripts/scene-lab-art/art.js",
+    "scripts/scene-lab-art/sheets/**",
+    "src/shared/scene-lab.js",
+    "!node_modules/**",
+    {
+      "from": "node_modules/three/build",
+      "to": "node_modules/three/build",
+      "filter": [
+        "three.module.js",
+        "three.core.js"
+      ]
+    },
+    {
+      "from": "node_modules/three/examples/jsm",
+      "to": "node_modules/three/examples/jsm",
+      "filter": [
+        "objects/Sky.js",
+        "postprocessing/**",
+        "shaders/**",
+        "misc/GPUComputationRenderer.js"
+      ]
+    }
+  ],
+  "mac": {
+    "category": "public.app-category.entertainment",
+    "icon": "build/icon.icns",
+    "target": [
+      "dmg",
+      "zip"
+    ],
+    "identity": "-",
+    "hardenedRuntime": false,
+    "gatekeeperAssess": false,
+    "artifactName": "Scene-Lab-mac-${arch}-${version}.${ext}"
+  },
+  "dmg": {
+    "artifactName": "Scene-Lab-${version}-${arch}.${ext}"
+  },
+  "win": {
+    "target": [
+      "portable"
+    ],
+    "signAndEditExecutable": false,
+    "icon": "build/icon.ico"
+  },
+  "portable": {
+    "artifactName": "Scene-Lab-Portable-${version}.${ext}"
+  },
+  "publish": null,
+  "linux": {
+    "target": [
+      "dir"
+    ]
+  }
+}

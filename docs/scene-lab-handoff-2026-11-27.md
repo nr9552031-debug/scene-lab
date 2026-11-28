@@ -12,6 +12,7 @@ A standalone three.js prototype: an evolving, Bryce-like 3D landscape with many 
 - Dev bench: `Lumen-current/scripts/scene-lab-bench.js`.
 
 ## How to run it
+- **As an app (no server, since 2026-11-28):** `cd ~/Desktop/lumen-brain/Lumen-current && npm run dist:scene-lab:mac` builds Scene Lab into `installers/lumen-builds/scene-lab/` (open the .dmg, drag to Applications). `npm run scene-lab` runs it without building. Code: `Lumen-current/scene-lab/`.
 - Owner (Terminal): `cd ~/Desktop/lumen-brain/Lumen-current && python3 -m http.server 8765`, then open http://localhost:8765/scripts/scene-evolve-proto.html. It needs a local server because browsers won't load ES modules from a file.
 - Claude Code: `.claude/launch.json` has `scene-lab-proto` (same server, port 8765) for the preview pane.
 - Testing hooks: `window.__proto` (go, switchEnv, setCamMode, setLife, opts, cam, FL, ME, meToggle, U, renderer, ...). Shader health: `__proto.renderer.info.programs.filter(p=>p.diagnostics&&!p.diagnostics.runnable)`. Profiler: `window.__prof = true; __perf(true)` to reset, then `__perf()` gives the median, p95 and max of CPU and GPU ms. A hidden or background preview pane throttles the clock and frame rate, so measure only while the pane is visible.
