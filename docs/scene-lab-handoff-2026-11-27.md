@@ -31,6 +31,7 @@ Earlier that day (another session): crown shyness, flock through drawings, murmu
 ## Built on 2026-11-28
 - **Scene Lab as an app** (no server): see How to run it.
 - **Giant horse** (Meadowlands, Flock → Giant horse, key J) with Stand / Walk / Trot / Canter / Gallop / Auto, keys [ and ]. Details in the notes.
+- **Meadowlands: Roots stage removed** (owner: Subterranean is its own world). Stages now Bare earth → Sprouts → … The `roots` stage definition stays in `STATES` but no world lists it.
 - **Fix:** the roots camera move no longer hijacks Follow flock (it dropped the camera underground for ~7 s).
 
 ## Open items

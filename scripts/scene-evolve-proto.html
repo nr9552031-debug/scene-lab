@@ -149,13 +149,13 @@ for (const k in STATES) STATES[k].v.kelp ??= 0;
 const STAGE_GROUP = { bare: 'ground', rock: 'ground', sand: 'ground', dunes: 'ground', lava: 'ground', ice: 'ground', opensea: 'ground', roots: 'ground', glowroots: 'ground',
   dryplain: 'season', barren: 'season', winter: 'season', snowfall: 'season', dryseason: 'season', drought: 'season', ashfall: 'season', blizzard: 'season',
   waves: 'sea', kelpforest: 'sea', reef: 'sea' }; // everything else is the ecosystem growing
-const GROUPS = [['ground', 'Ground', 'Where it starts: bare ground, and roots under it'], ['eco', 'Ecosystem', 'What grows'], ['season', 'Seasons', 'Dry spells, winters, storms of ash or snow'], ['sea', 'Under water', 'Below the surface']];
+const GROUPS = [['ground', 'Ground', 'Where it starts: bare ground'], ['eco', 'Ecosystem', 'What grows'], ['season', 'Seasons', 'Dry spells, winters, storms of ash or snow'], ['sea', 'Under water', 'Below the surface']];
 const groupOf = (k) => STAGE_GROUP[k] || 'eco';
 // each world's own stages (in order) and its natural next steps
 const WORLD_STAGES = {
   under: { list: ['caverns', 'mycelium', 'slimemould', 'grotto', 'crystals'], next: { caverns: ['mycelium'], mycelium: ['slimemould', 'grotto'], slimemould: ['grotto', 'mycelium'], grotto: ['crystals', 'mycelium'], crystals: ['caverns', 'slimemould'] } },
-  meadowlands: { list: ['bare', 'roots', 'sprouts', 'meadow', 'shrub', 'forest', 'oldgrowth', 'dryplain', 'winter'],
-    next: { bare: ['roots'], roots: ['sprouts'], sprouts: ['meadow', 'dryplain'], meadow: ['shrub', 'dryplain', 'winter'], shrub: ['forest', 'meadow'], forest: ['oldgrowth', 'winter'], oldgrowth: ['forest', 'bare'], dryplain: ['meadow', 'bare'], winter: ['meadow', 'forest'] } },
+  meadowlands: { list: ['bare', 'sprouts', 'meadow', 'shrub', 'forest', 'oldgrowth', 'dryplain', 'winter'],
+    next: { bare: ['sprouts'], sprouts: ['meadow', 'dryplain'], meadow: ['shrub', 'dryplain', 'winter'], shrub: ['forest', 'meadow'], forest: ['oldgrowth', 'winter'], oldgrowth: ['forest', 'bare'], dryplain: ['meadow', 'bare'], winter: ['meadow', 'forest'] } },
   peaks: { list: ['rock', 'moss', 'alpine', 'pines', 'snowfall'],
     next: { rock: ['moss'], moss: ['alpine'], alpine: ['pines', 'snowfall'], pines: ['snowfall', 'alpine'], snowfall: ['alpine', 'pines'] } },
   coast: { list: ['sand', 'dunegrass', 'palms', 'jungle', 'dryseason', 'reef'],
