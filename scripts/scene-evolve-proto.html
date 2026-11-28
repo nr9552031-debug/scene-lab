@@ -154,8 +154,8 @@ const groupOf = (k) => STAGE_GROUP[k] || 'eco';
 // each world's own stages (in order) and its natural next steps
 const WORLD_STAGES = {
   under: { list: ['caverns', 'mycelium', 'slimemould', 'grotto', 'crystals'], next: { caverns: ['mycelium'], mycelium: ['slimemould', 'grotto'], slimemould: ['grotto', 'mycelium'], grotto: ['crystals', 'mycelium'], crystals: ['caverns', 'slimemould'] } },
-  meadowlands: { list: ['bare', 'sprouts', 'meadow', 'shrub', 'forest', 'oldgrowth', 'dryplain', 'winter'],
-    next: { bare: ['sprouts'], sprouts: ['meadow', 'dryplain'], meadow: ['shrub', 'dryplain', 'winter'], shrub: ['forest', 'meadow'], forest: ['oldgrowth', 'winter'], oldgrowth: ['forest', 'bare'], dryplain: ['meadow', 'bare'], winter: ['meadow', 'forest'] } },
+  meadowlands: { list: ['sprouts', 'meadow', 'shrub', 'forest', 'oldgrowth', 'dryplain', 'winter'],
+    next: { sprouts: ['meadow', 'dryplain'], meadow: ['shrub', 'dryplain', 'winter'], shrub: ['forest', 'meadow'], forest: ['oldgrowth', 'winter'], oldgrowth: ['forest', 'dryplain'], dryplain: ['meadow', 'sprouts'], winter: ['meadow', 'forest'] } },
   peaks: { list: ['rock', 'moss', 'alpine', 'pines', 'snowfall'],
     next: { rock: ['moss'], moss: ['alpine'], alpine: ['pines', 'snowfall'], pines: ['snowfall', 'alpine'], snowfall: ['alpine', 'pines'] } },
   coast: { list: ['sand', 'dunegrass', 'palms', 'jungle', 'dryseason', 'reef'],
@@ -614,7 +614,8 @@ function applyWater(t) {
   const wt = { color: new THREE.Color(a[0]).lerp(new THREE.Color(b[0]), t), emissive: new THREE.Color(a[1]).lerp(new THREE.Color(b[1]), t), rough: a[2] + (b[2] - a[2]) * t, op: a[3] + (b[3] - a[3]) * t };
   if (envA === envB && eProg >= 1 && waterGoal) waterGoal = wt; // an edit: fade to it
   else { waterGoal = wt; waterMat.color.copy(wt.color); waterMat.emissive.copy(wt.emissive); waterMat.roughness = wt.rough; waterMat.opacity = wt.op; }
-  U.uWL.value = ENVS[envA].water.level + (ENVS[envB].water.level - ENVS[envA].water.level) * t;
+  const wlB = ENVS[envB].water.level, wlA = envA === 'under' && envB !== 'under' ? wlB - 120 : ENVS[envA].water.level; // out of the cave (which has no water: -900), the new sea rises gently from a little below its level, not up from far below
+  U.uWL.value = wlA + (wlB - wlA) * t;
   const wa = ENVS[envA].water.wave ?? .35, wb = ENVS[envB].water.wave ?? .35; U.uWave.value = wa + (wb - wa) * t;
   const swl = (e, w) => (e.water.kind === 'ice' ? 0 : e.water.kind === 'lava' ? .3 : 1.1) * w; // ice stays still; lava only heaves
   U.uSwell.value = swl(ENVS[envA], wa) + (swl(ENVS[envB], wb) - swl(ENVS[envA], wa)) * t;
@@ -2694,7 +2695,7 @@ const caveCrys = (() => { const geo = new THREE.CylinderGeometry(.05, .32, 1, 6,
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cc*(.25+.35*vLen)*(.7+.3*sin(uTime*.6+vHue*20.))*uCaveK;'); };
   mat.customProgramCacheKey = () => 'cavecrys'; mesh.material = mat; mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh); return mesh; })();
 function caveStep(dt, under) {
-  const want = (envB === 'under' && under > .5) || (envA === 'under' && eProg < 1 && under > .5) ? 1 : 0;
+  const want = (envB === 'under' && under > .5) || (envA === 'under' && eProg < 1 && under > .5) || (cam.rise && camera.position.y < HJ(camera.position.x, camera.position.z) + 1) ? 1 : 0; // (climbing out, the cave stays until you are through its roof)
   CV.k += (want - CV.k) * (1 - Math.exp(-dt * .8)); if (CV.k < .002 && !want) CV.k = 0;
   const st = CAVE_STAGE[prog < 1 ? target : here] || CAVE_STAGE.caverns, kk = 1 - Math.exp(-dt * .35); // each kind of life grows in (or fades) at its own slow pace
   for (const k in CV.a) CV.a[k] += (st[k] - CV.a[k]) * kk;
@@ -3092,7 +3093,7 @@ function go(key, user = false) {
   U.uGF.value.set(from.green, from.dry, from.snow, from.roots); U.uGT.value.set(to.green, to.dry, to.snow, to.roots); if (ENVS[envB]) ENVS[envB].stage = key;
   U.uGrowO.value.set(camera.position.x, camera.position.z); for (const L of layers) L.extra.uGDir.value = (to[L.extra.__param] ?? 0) >= (from[L.extra.__param] ?? 0) ? 1 : -1;
   if (cut) { for (const k of P) cur[k] = to[k]; prog = 1; here = key; for (const k of P) U['u_' + k].value = cur[k]; }
-  else if (typeof startEmerge === 'function') { if (wasUnder && !nowUnder && !ride && !hiker && camMode !== 'flock' && camMode !== 'ants' && opts.emerge) startEmerge(key); /* (not while following the flock: it would pull the camera away underground for seconds) */ else if (!nowUnder) fadeHero(); }
+  else if (typeof startEmerge === 'function') { if (wasUnder && !nowUnder && !ride && !hiker && envA !== 'under' && camMode !== 'flock' && camMode !== 'ants' && opts.emerge) startEmerge(key); /* (not while following the flock: it would pull the camera away underground for seconds) */ else if (!nowUnder) fadeHero(); }
   ui();
 }
 function growStep(dt, sp) {
@@ -3115,15 +3116,16 @@ function switchEnv(key, user = false) {
   if (!ENVS[key] || (key === envB && eProg >= 1)) return;
   const cutNow = cutting || (user && opts.instant), wasCut = cutting; cutting = cutNow;
   if (eProg < 1) finishEnv(); // a switch during a switch: settle the old one first
+  const fromCave = envA === 'under' && key !== 'under';
   envB = key; landB = LB(); setPal('B', key); applyDensity();
-  const A2 = ARRIVE[key] || ARRIVE.meadowlands; flockWipe = opts.sweep && !cutting && lifeAmt('murmur') + (camMode === 'flock' ? 1 : 0) > 0; if (flockWipe) FL.sw = { p0: FL.Cs.clone(), fx: Math.sin(cam.th), fz: Math.cos(cam.th) }; U.uFront.value = flockWipe ? 0 : A2.front; arrivePsy = Math.min(1.5, A2.psy + opts.psy);
+  const A2 = ARRIVE[key] || ARRIVE.meadowlands; flockWipe = opts.sweep && !cutting && lifeAmt('murmur') + (camMode === 'flock' ? 1 : 0) > 0; if (flockWipe) FL.sw = { p0: FL.Cs.clone(), fx: Math.sin(cam.th), fz: Math.cos(cam.th) }; U.uFront.value = flockWipe || fromCave ? 0 : A2.front; /* out of the cave, the whole roof changes evenly over the transition: a wave would drop it on you in a moment */ arrivePsy = Math.min(1.5, A2.psy + opts.psy);
   U.uOrigin.value.set(camera.position.x, camera.position.z); U.uMorph.value = 0; eProg = 0; eDur = opts.transLen * A2.len;
   { const cx0 = camera.position.x, cz0 = camera.position.z; let hiB = -1e9, hiA = -1e9; for (let a = 0; a < 8; a++) { const x = cx0 + Math.sin(a * .785) * 60 * (a % 2 + 1), z = cz0 + Math.cos(a * .785) * 60 * (a % 2 + 1); hiB = Math.max(hiB, hEnv(landB, x, z)); hiA = Math.max(hiA, hEnv(landA, x, z)); } hiB = Math.max(hiB, hEnv(landB, cx0, cz0)); hiA = Math.max(hiA, hEnv(landA, cx0, cz0)); U.uInward.value = hiB > hiA + 2 || ['peaks', 'canyon', 'volcanic'].includes(envB) ? 1 : 0; /* land rising around you: the change rolls in from the horizon and reaches you last, so no mountain bursts up under the camera */ }
   renderHeights(U.uHC.value.x, U.uHC.value.y);
   if (opts.carry) { const k2 = matchStage(key, cur); if (k2 && k2 !== (prog < 1 ? target : here)) go(k2); else ui(); } // the stage carries over
   else { const ks = ENVS[key].stage || stagesOf(key).list[0]; if (ks !== (prog < 1 ? target : here)) go(ks); else ui(); } // or the world keeps its own stage
   if (cutNow) { if (prog < 1) go(target); finishEnv(); }
-  if (envA === 'under' && key !== 'under') pendingRise = { t: U.uTime.value + 7, w: key }; // up out of the cave: through the new world's roots, then up into its light
+  if (fromCave) { pendingRise = { t: U.uTime.value + 7, w: key }; cam.rise = { t0: U.uTime.value, y0: cam.y, dur: 9 }; } // up out of the cave: one slow, eased climb into the new world's light
   cutting = wasCut;
 }
 let pendingRise = null;
@@ -3427,13 +3429,16 @@ function camStep(dt) {
   cam.arc += ((opts.lift && U.uPsy.value > .02 && !under ? 22 * U.uPsy.value : 0) - cam.arc) * (1 - Math.exp(-dt * 1.5));
   const riding = ride && life.road && !under, walking = hiker && life.trail && !under;
   let yT = base + (riding ? 2.8 : walking ? 2.35 : st.y) + (walking ? 0 : cam.arc) + (cam.lift || 0); if (!under && !diving && !onPath) yT += (2.2 - st.y) * cw('low') + (26 + 30 * cur.trees) * cw('crane'); /* in a forest the crane rises right up through the canopy and out above it */ if (diving) yT = swimDepth(t, g0, st); const cave = under && st.cave && envB === 'under'; if (cave) yT = Math.min(caveFloorJS(cam.x, cam.z) + st.cave + 1.5 * Math.sin(t * .07), g0 - 4); const k = 1 - Math.exp(-dt * (walking ? 2.5 : .9)); /* in the cave: a few metres above its floor, never into its roof */ // a deliberate, eased move when the state asks for a new height
+  const RS = cam.rise; let riseK = 1; // up out of the cave: one eased climb from where you were to the new world's height; the floor rules wait until you are out
+  if (RS) { riseK = Math.min(1, (t - RS.t0) / RS.dur); const e = riseK * riseK * riseK * (riseK * (riseK * 6 - 15) + 10); yT = Math.max(RS.y0 + (yT - RS.y0) * e, RS.top ?? -1e9); RS.top = yT; /* only ever up on the way out (where the new land lies lower, the camera settles onto it gently after) */ if (riseK >= 1 || envB === 'under') cam.rise = null; }
+  const rising = !!RS && riseK < 1 && envB !== 'under';
   // critically damped spring: no jerks when the ground or the state changes under the camera
-  if (!under && !walking && !riding) { // see rising ground coming and climb early, so the floor below never has to shove the camera up
+  if (!under && !walking && !riding && !rising) { // see rising ground coming and climb early, so the floor below never has to shove the camera up
     const la = Math.max(5, v * 1.4), ga = Math.max(gSafe, groundRing(cam.x + Math.sin(cam.th) * la, cam.z + Math.cos(cam.th) * la, st.y > 6 || extraY > 0 ? 9 : 5));
     cam.floor = cam.floor == null ? ga : cam.floor + (ga - cam.floor) * (1 - Math.exp(-dt * (ga > cam.floor ? 3 : 1.2)));
     yT = Math.max(yT, cam.floor + (diving ? 3.1 : 2.4 - .3 * (cam.cwLow || 0))); }
-  const w0 = walking ? 4.5 : riding ? 3 : 1.3; cam.vy += (-(cam.y - yT) * w0 * w0 - 2 * w0 * cam.vy) * dt; cam.y += cam.vy * dt; cam.ly += (st.ly - cam.ly) * k;
-  if (!under && cam.y < gSafe + (diving ? 2.5 : 1.8)) { const fl = gSafe + (diving ? 2.5 : 1.8); cam.y += (fl - cam.y) * Math.min(1, dt * 9); cam.vy = Math.max(cam.vy, (fl - cam.y) * 2); } // last resort, eased: no snap
+  const w0 = walking ? 4.5 : riding ? 3 : 1.3; if (rising) { cam.vy = (yT - cam.y) / Math.max(dt, 1e-3); cam.y = yT; } else { cam.vy += (-(cam.y - yT) * w0 * w0 - 2 * w0 * cam.vy) * dt; cam.y += cam.vy * dt; } cam.ly += (st.ly - cam.ly) * k;
+  if (!under && !rising && cam.y < gSafe + (diving ? 2.5 : 1.8)) { const fl = gSafe + (diving ? 2.5 : 1.8); cam.y += (fl - cam.y) * Math.min(1, dt * 9); cam.vy = Math.max(cam.vy, (fl - cam.y) * 2); } // last resort, eased: no snap
   if (walking) { const step = t * 4.4; camera.position.set(cam.x + Math.sin(step * .5) * .07, cam.y + Math.abs(Math.sin(step)) * .13 - .06, cam.z); }
   else camera.position.set(cam.x, cam.y, cam.z);
   const ax = cam.x + Math.sin(cam.th) * 60, az = cam.z + Math.cos(cam.th) * 60;
@@ -3449,6 +3454,7 @@ function camStep(dt) {
     if (CW.w > 0) { const pw = cw('pan'), pa = CW.pan * pw, dx = L[0] - cam.x, dz = L[2] - cam.z, c = Math.cos(pa), s2 = Math.sin(pa); if (pw > 0) { L[0] = cam.x + dx * c + dz * s2; L[2] = cam.z - dx * s2 + dz * c; } // turning to look aside while still gliding on
       L[1] += 7 * cw('low') - 10 * cw('crane'); // low: looking up a little; crane: tipping down onto what it reveals
       const ww = cw('watch'); if (ww > 0 && FL.Cs) { L[0] += (FL.Cs.x - L[0]) * ww; L[1] += (FL.Cs.y - L[1]) * ww; L[2] += (FL.Cs.z - L[2]) * ww; } } } // in a forest the view tips up a little, into the canopy
+  if (rising) L[1] = cam.y + 3 + (L[1] - cam.y - 3) * smooth(.55, 1, riseK); // climbing out of the cave: looking ahead, a little up, never at the sky; the usual view settles in as you come out
   // the look point glides (the ground far ahead can jump; the view should not)
   if (!cam.look) cam.look = new THREE.Vector3(...L);
   if (walking || riding) { const kl = 1 - Math.exp(-dt * (walking ? 3 : 2)); cam.look.x += (L[0] - cam.look.x) * kl; cam.look.y += (L[1] - cam.look.y) * kl; cam.look.z += (L[2] - cam.look.z) * kl; cam.lv.set(0, 0, 0); }

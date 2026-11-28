@@ -31,7 +31,8 @@ Earlier that day (another session): crown shyness, flock through drawings, murmu
 ## Built on 2026-11-28
 - **Scene Lab as an app** (no server): see How to run it.
 - **Giant horse** (Meadowlands, Flock → Giant horse, key J) with Stand / Walk / Trot / Canter / Gallop / Auto, keys [ and ]. Details in the notes.
-- **Meadowlands: Roots stage removed** (owner: Subterranean is its own world). Stages now Bare earth → Sprouts → … The `roots` stage definition stays in `STATES` but no world lists it.
+- **Meadowlands: Roots and Bare earth stages removed** (owner: Subterranean is its own world; doesn't like Bare earth). It starts at Sprouts. `roots` stays in `STATES` but no world lists it; `bare` is still used by the Alien world.
+- **Smooth exit from Subterranean** (owner: "weird unsmoothness"). Causes found by recording the camera and ground height every frame: (1) the camera's floor rules shoved it up through the roof the moment the world switched; (2) the look target jumped to the new land, tipping the view at the sky; (3) the land-change wave dropped the cave roof ~21 m in under a second right above you; (4) the water level rose from the cave's -900 m and snapped at the end; (5) the root-sequence plant left a glowing pole. Fixes: `cam.rise` (9 s smootherstep climb, monotone, floor rules paused, `RS.top`), level look while climbing, `uFront = 0` when leaving the cave, `applyWater` starts the new sea 120 m below its level, cave kept on (`caveStep`) until the camera is through the roof, `startEmerge` skipped when leaving the cave.
 - **Fix:** the roots camera move no longer hijacks Follow flock (it dropped the camera underground for ~7 s).
 
 ## Open items
