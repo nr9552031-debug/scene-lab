@@ -145,6 +145,7 @@ A real-time, Bryce-like evolving landscape prototype built with three.js. It sta
 - Body movement: a swimming wave runs from head to flukes (strong under water, a glide in the air). The spine bends with the arc (`uDolK.x`, from how fast the pitch changes) and sways a little side to side.
 - Barrel rolls: about 1 leap in 3 rolls once, sometimes twice like a spinner dolphin, timed to the time in the air.
 - Checked in the preview with Camera → Follow flock: spray bursts out with the leap, the body arcs and dives flukes-last. Screenshots: `docs/scene-lab-shots/dolphin-*.jpg`.
+- Bug fixed: `FU.uDol` started as a bare `THREE.Vector4()`, whose w is 1, so until a water world reset it the flock went into dolphin shape at the world origin in every map. Now it starts at w = 0 (checked: Meadowlands normal; Ocean on → 0.97, off → 0).
 - Camera: with Follow flock (the owner's choice for this), `flockCam` frames the dolphin side-on from about 115 m, 14 m above the sea, aimed a little ahead of it, so the whole leap and splash are in frame and the view doesn't bob with each leap. Wander is unchanged (the owner uses Follow flock for this).
 
 ## Cinematic cameras (2026-11-27)
