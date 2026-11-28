@@ -166,6 +166,15 @@ A real-time, Bryce-like evolving landscape prototype built with three.js. It sta
 - Checked in the preview: Alien reset keeps the ghoul and the stage; at Wander speed 3× the ride stays 4.5 m/s; in Hold, key 9 does nothing until Transition, then the dolphin starts.
 - Left as is (by design): camera-mode buttons, Seasons buttons, Fresh haircut and the flock moves act immediately even in Hold mode.
 
+## Eagles: the flock as two birds of prey (2026-11-27)
+- Owner: expand the dolphin idea greatly. First one: in Crazy peaks, the flock becomes two birds of prey that fly and fight, leading to the locked-talon spinning dive (the real eagle "cartwheel" display).
+- Flock tab → "The flock is" row → **Eagles** (Crazy peaks only; key 0; waits for Transition in Hold mode).
+- Bodies (`FU.uEagT`): agent rows 0–31 are eagle A and 32–63 eagle B. One 74 m wingspan template: body, head, hooked beak, broad wings with spread primary "fingers", a fanned tail, and legs with talons (w = part: 0 body, 1 wing, 2 tail, 3 legs). In the velocity shader the wings beat as a rotation about the body axis (the tip trails the root). The talons are tucked in flight and thrust out by `uEagW.z`. While tumbling, each agent's target velocity includes the spin (`uEagS`, around `uEagP`), so the shapes stay sharp.
+- Choreography (`FL.eag` in `flockStep`): **soar** (9 s, opposite sides of a 78 m thermal circle ~95 m above the highest ground nearby) → **fight** (11 s: the gap between them swings from opposite to close, one climbs as the other drops, so the top bird stoops; the lower one rolls over and shows its talons) → **close** (they meet, talons out) → **cart** (locked: the pair tumbles round a level axis at 1.7 rad/s, falling faster up to 17 m/s, drifting) → release ~48 m above the ground (or after 7.5 s): each wheels away beating hard → **climb** (6 s) → soar. Flight is a critically damped spring toward each bird's place, with banking from the turn. In the tumble the positions are set directly, blended in over 1.4 s.
+- Camera: Follow flock frames the pair side-on from 230 m (170 m during the tumble), circling slowly. The cinematic director stands aside while the eagles are on. When they let go, each half of the flock carries on from its bird.
+- Checked in the preview: shaders compile; soar and fight read as two raptors; lock, cartwheel and release seen. Screenshots: `docs/scene-lab-shots/eagles-*.jpg`.
+- Ideas: more creatures for other worlds in the same way (owner: "expand on that idea greatly").
+
 ## Owner preferences (from this work)
 - Smooth, seamless, psychedelic; avoid generic "AI slop" looks. Lots of visible control, but no redundant controls (e.g. the flock camera lives only in the Camera tab).
 - Nothing auto-switches unless enabled; calm, steerable camera; transitions not too intense.

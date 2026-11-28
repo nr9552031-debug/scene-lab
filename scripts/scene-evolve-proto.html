@@ -1638,8 +1638,26 @@ FU.uDolT = { value: (() => { const d = new Float32Array(FN * 4), L = DOL_L;
     z = (t - .45) * L; d[i * 4] = x; d[i * 4 + 1] = y; d[i * 4 + 2] = z; d[i * 4 + 3] = Math.max(0, Math.min(1, t)); }
   const tx = new THREE.DataTexture(d, FW, FW, THREE.RGBAFormat, THREE.FloatType); tx.needsUpdate = true; return tx; })() };
 Object.assign(FU, { uDol: { value: new THREE.Vector4(0, 0, 0, 0) }, /* w = how much the flock is a dolphin: off until asked (a bare Vector4 starts at w = 1) */ uDolF: { value: new THREE.Vector3(0, 0, 1) }, uDolU: { value: new THREE.Vector3(0, 1, 0) }, uDolV: { value: new THREE.Vector3() }, uDolB: { value: new THREE.Vector2(2.4, DOL_L * .05) }, uDolK: { value: new THREE.Vector4() }, uSpl: { value: new THREE.Vector4(0, 0, 0, -99) }, uSplS: { value: 20 } });
+// two eagles the flock can become (Crazy peaks): the top half of the agents is one bird, the bottom half the other.
+// x across (wings), y up, z toward the beak; w = part: 0 body and head, 1 wing, 2 tail, 3 legs and talons (reach out to grapple)
+const EAG_SPAN = 74;
+FU.uEagT = { value: (() => { const d = new Float32Array(FN * 4), H = EAG_SPAN / 2;
+  for (let i = 0; i < FN; i++) { const r = rnd(); let x, y, z, w;
+    if (r < .2) { const a = rnd() * TW, t = rnd(), len = 15, R = 3.4 * Math.sin(Math.PI * Math.min(1, .15 + t * .95)) + .4; x = Math.cos(a) * R * .9; y = Math.sin(a) * R; z = -4 + t * len; w = 0; } // the body
+    else if (r < .26) { const a = rnd() * TW, b = Math.acos(rnd() * 2 - 1), R = 2.6 * Math.cbrt(rnd()); x = Math.sin(b) * Math.cos(a) * R; y = 1 + Math.cos(b) * R * .9; z = 12 + Math.sin(b) * Math.sin(a) * R; w = 0; } // the head
+    else if (r < .28) { const t = rnd(); x = (rnd() - .5) * 1.2 * (1 - t); y = 1 - t * t * 2.2; z = 14.2 + t * 2.4; w = 0; } // the hooked beak
+    else if (r < .82) { const sd = rnd() < .5 ? -1 : 1, u = Math.sqrt(rnd()), sx = 3 + u * (H - 3), k = (sx - 3) / (H - 3), le = 5 - 3 * k * k, ch = 13 - 5 * k; // the wings: broad, the leading edge swept a little, the primaries spread like fingers at the tip
+      let c = rnd(); if (k > .78) { const slot = Math.floor(rnd() * 5); z = le - c * ch * (.55 + .45 * Math.sin((slot + .5) / 5 * Math.PI)); x = sd * (sx + (slot - 2) * .2); y = .07 * sx + (rnd() - .5) * .6 - slot * .15; }
+      else { z = le - c * ch; x = sd * sx; y = .07 * sx + (rnd() - .5) * .9; } w = 1; }
+    else if (r < .93) { const t = Math.sqrt(rnd()), hw = 2 + 5 * t; x = (rnd() * 2 - 1) * hw; y = (rnd() - .5) * .5; z = -4 - t * 13; w = 2; } // the tail, fanned
+    else { const sd = rnd() < .5 ? -1 : 1, t = rnd(), toe = t > .8; x = sd * (1.6 + (toe ? (rnd() - .5) * 2.2 : 0)); y = -2.4 - t * 5.2; z = 3 + t * 2.6 + (toe ? (rnd() - .3) * 2 : 0); w = 3; } // legs reaching down and forward, talons open
+    d[i * 4] = x; d[i * 4 + 1] = y; d[i * 4 + 2] = z; d[i * 4 + 3] = w; }
+  const tx = new THREE.DataTexture(d, FW, FW, THREE.RGBAFormat, THREE.FloatType); tx.needsUpdate = true; return tx; })() };
+const v3s = () => [new THREE.Vector3(), new THREE.Vector3()];
+Object.assign(FU, { uEag: { value: new THREE.Vector4(0, 0, 0, 0) }, uEagC: { value: v3s() }, uEagF: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] }, uEagU: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
+  uEagV: { value: v3s() }, uEagW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uEagS: { value: new THREE.Vector4(0, 0, 0, 0) }, uEagP: { value: new THREE.Vector3() } });
 const velVar = gpu.addVariable('tVel', `${uniDecl}\n${NOISE}\n${MORPH}
-  uniform float uDt, uSpeed, uSepR, uAliR, uCohR, uPull, uRad, uSea, uLand, uSwirl, uWaveF, uPredR, uSurfF, uDens, uClr, uScat, uGath, uSpir, uDiveA, uAxLock, uCount; uniform vec3 uAC; uniform int uPhase; uniform vec3 uT1, uT2, uShapeAx; uniform vec4 uPred[3], uPulse, uPredV[3]; uniform float uFount, uSpdAir, uSpdLand, uSpdSea, uFunH; uniform vec4 uFun; uniform vec4 uDol; uniform vec3 uDolF, uDolU, uDolV; uniform vec2 uDolB; uniform sampler2D uDolT; uniform vec4 uDolK, uSpl; uniform float uSplS;
+  uniform float uDt, uSpeed, uSepR, uAliR, uCohR, uPull, uRad, uSea, uLand, uSwirl, uWaveF, uPredR, uSurfF, uDens, uClr, uScat, uGath, uSpir, uDiveA, uAxLock, uCount; uniform vec3 uAC; uniform int uPhase; uniform vec3 uT1, uT2, uShapeAx; uniform vec4 uPred[3], uPulse, uPredV[3]; uniform float uFount, uSpdAir, uSpdLand, uSpdSea, uFunH; uniform vec4 uFun; uniform vec4 uDol; uniform vec3 uDolF, uDolU, uDolV; uniform vec2 uDolB; uniform sampler2D uDolT; uniform vec4 uDolK, uSpl; uniform float uSplS; uniform sampler2D uEagT; uniform vec4 uEag, uEagW[2], uEagS; uniform vec3 uEagC[2], uEagF[2], uEagU[2], uEagV[2], uEagP;
   float landK(float w){ float r=fract(w*4.13)*.5; return smoothstep(r,r+.5,uLand); } /* each agent lands (or takes off) on its own beat, so the change ripples through the flock */ float seaK(float w){ float r=fract(w*7.31)*.5; return smoothstep(r,r+.5,uSea); } /* the same for diving in or surfacing */
   void main(){
     ivec2 id=ivec2(gl_FragCoord.xy); vec4 P=texelFetch(tPos,id,0), V=texelFetch(tVel,id,0); vec3 p=P.xyz, v=V.xyz; float lk=landK(P.w), sk=seaK(P.w), g0=hAt(p.xz), td=lk*(1.-smoothstep(1.,6.,p.y-g0)), sdw=sk*(1.-smoothstep(uSurfF-2.,uSurfF+1.,p.y));
@@ -1717,9 +1735,16 @@ const velVar = gpu.addVariable('tVel', `${uniDecl}\n${NOISE}\n${MORPH}
           vec3 bp=b+rd*vo*sa+vec3(0.,vu*sa-4.9*sa*sa,0.), bv=rd*vo+vec3(0.,vu-9.8*sa,0.);
           float sp=smoothstep(0.,.15,sa)*(1.-smoothstep(1.5,2.4,sa)); tg=mix(tg,bp,sp); vd=mix(vd,bv,sp); }
         acc=mix(acc,(vd+(tg-p)*2.6-v)*5.,dk); } }
+    float ek=0.; if(uEag.w>0.){ // the eagles: half the flock is each bird; wings beat, the tail fans, talons reach out to grapple, and the pair can tumble together
+      float jr=fract(P.w*3.71)*.55; ek=smoothstep(jr,jr+.45,uEag.w);
+      if(ek>0.){ vec4 o=texelFetch(uEagT,id,0); int e=id.y<${FW / 2}?0:1; vec3 F=uEagF[e], Uu=uEagU[e], R=normalize(cross(Uu,F)); vec4 Wf=uEagW[e]; vec3 q=o.xyz;
+        if(o.w>.5&&o.w<1.5){ float sx=abs(q.x), a=Wf.y*sin(Wf.x-sx*.045)+.06; q=vec3(sign(q.x)*(3.+(sx-3.)*cos(a)), q.y+(sx-3.)*sin(a), q.z); } // a wingbeat, the tip trailing the root
+        if(o.w>2.5) q=mix(vec3(q.x*.5,-2.6,-2.+q.z*.15),q,Wf.z); // talons tucked in flight, thrust out to grab
+        vec3 tg=uEagC[e]+R*q.x+Uu*q.y+F*q.z, vd=uEagV[e]; if(uEagS.w>0.) vd+=cross(uEagS.xyz*uEagS.w,tg-uEagP); // tumbling: each place moves with the spin
+        acc=mix(acc,(vd+(tg-p)*2.6-v)*5.,ek); } }
     vec3 v0=v; v+=acc*uDt;
     float hgr=p.y-g;
-    float s=length(v), sMax=max(max(spd,fnl*uSpdAir)*1.35,dk*(length(uDolV)*1.6+30.)), sMin=spd*mix(.55,0.,lk*(1.-smoothstep(.5,4.,hgr))); /* on the ground it may stop to graze */ // keeps its speed until its feet are down
+    float s=length(v), sMax=max(max(spd,fnl*uSpdAir)*1.35,max(dk*(length(uDolV)*1.6+30.),ek*(max(length(uEagV[0]),length(uEagV[1]))*1.5+uEagS.w*45.+40.))), sMin=spd*mix(.55,0.,lk*(1.-smoothstep(.5,4.,hgr))); /* on the ground it may stop to graze */ // keeps its speed until its feet are down
     if(s>sMax) v*=sMax/s; if(s<sMin&&s>1e-4) v*=sMin/s;
     // bank into turns: how hard it is turning sideways sets its roll (eased), which flips the wings' silhouette as waves pass
     vec3 fw=normalize(v+vec3(0.,0.,1e-4)), sd=normalize(cross(vec3(0.,1.,0.),fw)); float turn=dot((v-v0)/max(uDt,1e-3),sd)/max(s,1.);
@@ -2045,6 +2070,47 @@ function flockStep(dt, uw, under) {
       const curv = (D.F.y - pitch0) / Math.max(dt, 1e-3) / Math.max(V.length(), 1); D.cv = (D.cv || 0) + (curv - (D.cv || 0)) * (1 - Math.exp(-dt * 3));
       FU.uDolB.value.set(2.6 * opts.fspeed, DOL_L * .07 * D.sw); FU.uDolK.value.set(D.cv * .12, DOL_L * .018 * D.sw, 0, 0);
       FU.uT1.value.copy(D.C); FU.uT2.value.copy(D.C); } } // when it lets go, the flock carries on from where the dolphin was
+  { // two eagles over the Crazy peaks: they soar round a thermal, fight (stooping at each other, one rolling over to present its talons),
+    // then lock talons and cartwheel down together, letting go just above the ground, and climb back up (the real courtship and territory display)
+    const can = opts.eagles && envB === 'peaks' && !antsNow && !ghoulNow && land < .5 && sea < .5; let E = FL.eag;
+    if (can && !E) { const c0 = FL.Cs.clone(); E = FL.eag = { k: 0, th: c0.clone(), ph: 'soar', pt: t, a: 0, gap: Math.PI, cam: Math.atan2(cam.x - c0.x, cam.z - c0.z),
+      b: [0, 1].map((i) => ({ C: c0.clone().add(new THREE.Vector3(i ? -30 : 30, 0, 0)), V: new THREE.Vector3(0, 0, 12), F: new THREE.Vector3(0, 0, 1), U: new THREE.Vector3(0, 1, 0), roll: 0, flap: rnd() * 6, amp: .3, tal: 0 })) };
+      E.th.y = groundAround(c0.x, c0.z, 160) + 95; E.a = Math.atan2(c0.x - E.th.x, c0.z - E.th.z); }
+    if (E) { E.k += ((can ? 1 : 0) - E.k) * (1 - Math.exp(-dt * .45)); if (!can && E.k < .01) { FL.eag = null; FU.uEag.value.w = 0; FU.uEagS.value.w = 0; } }
+    if (FL.eag) { const pt = t - E.pt, B2 = E.b, up = new THREE.Vector3(0, 1, 0), Rr = 78, om = .23 * opts.fspeed, h = E.th.y;
+      const next = (p) => { E.ph = p; E.pt = t; };
+      let tal = [0, 0], amp = [.28, .28], rollX = [0, 0], spinning = false;
+      if (E.ph === 'cart') { // locked together: the pair tumbles round a level axis, falling faster and faster
+        const tc = pt; E.th2 = (E.th2 || 0) + E.spinR * dt; E.vf = Math.min(17, (E.vf || 0) + 7 * dt); E.Pc.y -= E.vf * dt; E.Pc.addScaledVector(E.drift, dt); E.drift.multiplyScalar(Math.exp(-dt * .4));
+        const L = E.L0.clone().applyAxisAngle(E.Sx, E.th2), Fw = new THREE.Vector3().crossVectors(L, E.Sx).normalize(), bl = smooth(0, 1.4, tc);
+        B2.forEach((b, i) => { const sg = i ? -1 : 1, P2 = E.Pc.clone().addScaledVector(L, 8.5 * sg), prev = b.C.clone();
+          b.C.lerp(P2, tc < 1.4 ? bl : 1); b.V.copy(b.C).sub(prev).divideScalar(Math.max(dt, 1e-3));
+          b.U.lerp(L.clone().multiplyScalar(sg), 1 - Math.exp(-dt * 6)).normalize(); b.F.lerp(Fw, 1 - Math.exp(-dt * 6)).normalize(); tal[i] = 1; amp[i] = .1; });
+        spinning = true; FU.uEagS.value.set(E.Sx.x, E.Sx.y, E.Sx.z, E.spinR * smooth(0, 1, tc)); FU.uEagP.value.copy(E.Pc);
+        if (E.Pc.y < groundAround(E.Pc.x, E.Pc.z, 70) + 48 || tc > 7.5) { // let go: each wheels away, beating hard, and climbs back up
+          B2.forEach((b, i) => { const sg = i ? -1 : 1, Lh = L.clone().setY(0); if (Lh.lengthSq() < .01) Lh.copy(E.Sx).cross(up); Lh.normalize(); b.V.copy(E.drift).addScaledVector(Lh, 16 * sg).addScaledVector(up, 7); b.F.copy(b.V).normalize(); });
+          E.th.set(E.Pc.x, groundAround(E.Pc.x, E.Pc.z, 160) + 95, E.Pc.z); E.a = Math.atan2(B2[0].C.x - E.th.x, B2[0].C.z - E.th.z); E.gap = Math.PI; FU.uEagS.value.w = 0; next('climb'); } }
+      else { // flying: each bird steers (a critically damped spring) for its place on the circle
+        if (E.ph === 'soar' && pt > 9) next('fight'); else if (E.ph === 'fight' && pt > 11) next('close'); else if (E.ph === 'climb' && pt > 6) next('soar');
+        let gT = Math.PI, hA = h + 5 * Math.sin(t * .3), hB = h + 5 * Math.sin(t * .3 + 2);
+        if (E.ph === 'fight') { const c = Math.cos(pt * .85); gT = .55 + (Math.PI - .55) * (.5 + .5 * c); hA = h + 24 * Math.sin(pt * .85); hB = h - 24 * Math.sin(pt * .85); // passes: the top bird stoops at the other
+          const close = smooth(1.2, .6, E.gap); rollX[1] = Math.PI * close * (Math.sin(pt * .85) > 0 ? 1 : 0); tal = [close, close]; amp = [.55, .5]; } // the one below rolls over and shows its talons
+        if (E.ph === 'close') { gT = .0; hA = hB = h; tal = [smooth(0, 2, pt), smooth(0, 2, pt)]; amp = [.6, .6]; }
+        if (E.ph === 'climb') { amp = [.85, .85]; }
+        E.gap += (gT - E.gap) * (1 - Math.exp(-dt * (E.ph === 'close' ? .9 : .6))); E.a += om * dt;
+        B2.forEach((b, i) => { const a = E.a + (i ? E.gap : 0), hh = i ? hB : hA, Pd = new THREE.Vector3(E.th.x + Math.sin(a) * Rr, hh, E.th.z + Math.cos(a) * Rr), Vd = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(Rr * om);
+          const w = E.ph === 'climb' ? .55 : 1.05, A2 = Pd.sub(b.C).multiplyScalar(w * w).addScaledVector(Vd.sub(b.V), 2 * w); b.V.addScaledVector(A2, dt); b.C.addScaledVector(b.V, dt);
+          const sp = b.V.length(); if (sp > 1) b.F.lerp(b.V.clone().divideScalar(sp), 1 - Math.exp(-dt * 4)).normalize();
+          const lat = A2.dot(new THREE.Vector3().crossVectors(up, b.F).normalize()); b.roll += (Math.max(-1.1, Math.min(1.1, Math.atan(-lat / 9.8))) + rollX[i] - b.roll) * (1 - Math.exp(-dt * 3)); // bank into turns
+          const u0 = up.clone().addScaledVector(b.F, -b.F.y).normalize().applyAxisAngle(b.F, b.roll); b.U.lerp(u0, 1 - Math.exp(-dt * 6)).normalize(); });
+        const dd = B2[0].C.distanceTo(B2[1].C);
+        if (E.ph === 'close' && (dd < 20 || pt > 6)) { // talons locked: start the cartwheel
+          E.Pc = B2[0].C.clone().add(B2[1].C).multiplyScalar(.5); E.L0 = B2[0].C.clone().sub(B2[1].C).normalize(); E.Sx = new THREE.Vector3().crossVectors(E.L0, up); if (E.Sx.lengthSq() < .01) E.Sx.set(1, 0, 0); E.Sx.normalize();
+          E.drift = B2[0].V.clone().add(B2[1].V).multiplyScalar(.5).setY(0); E.th2 = 0; E.vf = 0; E.spinR = (rnd() < .5 ? -1 : 1) * 1.7; next('cart'); } }
+      B2.forEach((b, i) => { b.amp += (amp[i] - b.amp) * (1 - Math.exp(-dt * 2)); b.tal += (tal[i] - b.tal) * (1 - Math.exp(-dt * 3)); b.flap += dt * (2.4 + b.amp * 2.6) * Math.min(1.4, opts.fspeed);
+        FU.uEagC.value[i].copy(b.C); FU.uEagF.value[i].copy(b.F); FU.uEagU.value[i].copy(b.U); FU.uEagV.value[i].copy(b.V); FU.uEagW.value[i].set(b.flap, b.amp, b.tal, 0); });
+      if (!spinning) FU.uEagS.value.w = 0; FU.uEag.value.w = E.k;
+      FU.uT1.value.copy(B2[0].C); FU.uT2.value.copy(B2[1].C); } } // when they let go of the shape, each half of the flock carries on from its bird
   FU.uDens.value = mix3(.45, .25, 0) * opts.fripple;
   // ripples: now and then a jink runs through the flock from one edge; a falcon's dive always sets one off
   FL.nextPulse ??= t + 3;
@@ -2076,7 +2142,7 @@ function flockCam(dt) { // a fluid, drifting camera that travels with the flock
   const elev = sea ? .25 * Math.sin(t * .05) : land ? .25 + .1 * Math.sin(t * .06) : .08 + .2 * Math.sin(t * .057 + .4) * (1 - close); // level with the flock or above it: looking across or down at it, with land behind, not up into bright sky
   let x = T.x + Math.sin(ang) * d, z = T.z + Math.cos(ang) * d, y = T.y + d * elev + cam.pitch * 25;
   { // the shot director: now and then a new shot, blended in over seconds (never a cut): alongside, leading, chasing, low against the sky, far off on a long lens, a slow rising crane
-    const SD = (FL.dir ||= { cur: 'drift', t0: -99, next: t + 12, side: 1, a0: 0, len: 6, from: null, last: null }), ok = opts.cine && !sea && !(FL.land > .02) && !FL.dol; // (the dolphin has its own framing)
+    const SD = (FL.dir ||= { cur: 'drift', t0: -99, next: t + 12, side: 1, a0: 0, len: 6, from: null, last: null }), ok = opts.cine && !sea && !(FL.land > .02) && !FL.dol && !FL.eag; // (the dolphin has its own framing)
     const vl = Math.hypot(FL.Vs.x, FL.Vs.z), fx = vl > .5 ? FL.Vs.x / vl : Math.sin(FL.hdg), fz = vl > .5 ? FL.Vs.z / vl : Math.cos(FL.hdg), D0 = opts.fdist, x0 = x, y0 = y, z0 = z;
     const shot = (k) => { const sx = fz * SD.side, sz = -fx * SD.side; switch (k) {
       case 'track': return [T.x + sx * D0 * .8, T.y + D0 * .04, T.z + sz * D0 * .8, 0]; // alongside, matching its speed
@@ -2107,6 +2173,10 @@ function flockCam(dt) { // a fluid, drifting camera that travels with the flock
     const D = FL.dol, w = Math.min(1, D.k * 1.3), sy = U.uSeaL.value, ux = Math.sin(D.h), uz = Math.cos(D.h), cx = D.C.x + ux * 25, cz = D.C.z + uz * 25;
     const dx = cx + uz * 115, dz = cz - ux * 115, dy = Math.max(groundRing(dx, dz, 10), sy) + 14 + cam.pitch * 25;
     x += (dx - x) * w; z += (dz - z) * w; y += (dy - y) * w; T.x += (cx - T.x) * w; T.y += (sy + 20 - T.y) * w; T.z += (cz - T.z) * w; }
+  if (FL.eag) { // the eagles: from the side, a long way back, level with them, so both birds (and their fall) stay in frame
+    const E = FL.eag, w = Math.min(1, E.k * 1.3), A0 = E.b[0].C, A1 = E.b[1].C, mx = (A0.x + A1.x) / 2, my = (A0.y + A1.y) / 2, mz = (A0.z + A1.z) / 2;
+    E.cam += .03 * dt; const R2 = E.ph === 'cart' ? 170 : 230, dx = mx + Math.sin(E.cam) * R2, dz = mz + Math.cos(E.cam) * R2, dy = Math.max(groundRing(dx, dz, 12) + 8, my + (E.ph === 'cart' ? -10 : 12)) + cam.pitch * 25;
+    x += (dx - x) * w; z += (dz - z) * w; y += (dy - y) * w; T.x += (mx - T.x) * w; T.y += (my + 10 - T.y) * w; T.z += (mz - T.z) * w; }
   // springs (smooth in position and speed: no starts, stops or jerks)
   const S = (FL.camS ||= { p: new THREE.Vector3(cam.x, cam.y, cam.z), v: new THREE.Vector3(), l: (cam.look || T).clone(), lv: new THREE.Vector3(), roll: 0, fov: opts.fov });
   const SA = (S.acc ||= new THREE.Vector3()), SG = (S.goal ||= new THREE.Vector3());
@@ -2965,7 +3035,7 @@ function tsuStep(dt) {
   U.uSeaL.value = U.uWL.value + tsu.draw + tsu.flood + .35 * U.uFlat.value.w * Math.sin(U.uTime.value * TAU / 80); // with a tidal flat: a slow tide floods and bares the mussel beds
   U.uTsu.value.set(tsu.c[0], tsu.c[1], tsu.front, tsu.on ? tsu.amp : 0); U.uTsuD.value.set(tsu.d[0], tsu.d[1]);
 }
-const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, rspeed: .5, hspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, cine: true };
+const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, rspeed: .5, hspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, eagles: false, cine: true };
 // ================= emerging from underground: up a root, through the surface, up a growing plant =================
 let emerge = null, hero = null, heroRoot = null;
 const heroLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: LEAF_TEX, alphaTest: .45, side: THREE.DoubleSide, roughness: .8, color: new THREE.Color('#6aa33a') });
@@ -3598,6 +3668,7 @@ function buildFlockForm() {
   const fw = dWrap(box, () => flockForm(w), (v) => { e.flockForm = v; if (v === 'ants') setCamMode('ants'); else if (camMode === 'ants') setCamMode('wander'); buildFlockForm(); }); // Ants: down among the army ants (Ant's-eye camera)
   for (const [v, l] of flockForms(w)) { const bt = el('button', v === fw.get() ? 'on' : '', l); bt.onclick = () => { fw.set(v); buildFlockForm(); }; box.appendChild(bt); }
   if (WET[w]) { const dl = el('button', opts.dolphin ? 'on' : '', 'Dolphin leaps <span style="opacity:.5">9</span>'); dl.title = 'The murmuration pours into the shape of a dolphin that leaps out of the sea and dives back in: birds in the air, a school of fish under the water'; dl.onclick = act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); }); box.appendChild(dl); }
+  if (w === 'peaks') { const eg = el('button', opts.eagles ? 'on' : '', 'Eagles <span style="opacity:.5">0</span>'); eg.title = 'The murmuration becomes two great birds of prey that soar, fight, lock talons and cartwheel down together'; eg.onclick = act(() => { opts.eagles = !opts.eagles; buildFlockForm(); }); box.appendChild(eg); }
   if (fw.get() === 'ghoul') { const nx = el('button', '', 'Another drawing'); nx.title = 'Bring a different one of your drawings to life'; nx.onclick = () => ghoulNext(); box.appendChild(nx); }
 }
 section('flock', 'Flock', true, (b) => {
@@ -3688,6 +3759,7 @@ addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.targe
   if (k === 'h') togglePanel();
   if (k === 'u') diveToggle();
   if (k === 'm') { meToggle(!ME.on); buildLife(); }
+  if (k === '0' && envB === 'peaks') act(() => { opts.eagles = !opts.eagles; buildFlockForm(); })();
   if (k === '9' && WET[envB]) act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); })();
   const mk = { 1: 'scatter', 2: 'gather', 3: 'dive', 4: 'spiral', 5: 'ripple', 6: 'flash', 7: 'visit', 8: 'through' }[k]; if (mk) flockMove(mk);
   if (k === 'arrowleft' || k === 'a') keys.left = true; if (k === 'arrowright' || k === 'd') keys.right = true;
