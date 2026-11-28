@@ -157,6 +157,15 @@ A real-time, Bryce-like evolving landscape prototype built with three.js. It sta
 - Glitch fixes (same day, after the owner reported glitches): (1) a new flock shot now always blends from exactly where the camera is aiming at that moment (`SD.from`, held relative to the flock), so a shot change, or a switch back to drift, mid-blend can't jump; the old code reset the outgoing shot's angle, side and crane height and restarted blends from the wrong place. (2) Blends last 6–12 s depending on how far the camera has to travel. (3) The Wander low glide no longer aims below the ground-safety height, where the two fought and jittered.
 - Measured after the fixes (visible pane, Meadowlands, Follow flock, a forced shot change every 5 s): 1,800 frames, none over 50 ms, worst 22 ms; camera top speed 17 m/s, turns under 35°/s. Two world changes: one frame at 60 ms. Wander in the meadow runs ~50 fps (GPU median ~17 ms, p95 ~26–35 ms); occasional dips there come from the grass and effects, not the camera. `__perf()` now also reports p95 and max. A background preview pane runs its clock slowly, so moves look slower there than in a visible window.
 
+## Settings audit (2026-11-27)
+- Owner: look for settings that don't do the right thing or overwrite the wrong things.
+- Checked every slider, chip and button (what it sets, where that's read, what else writes it), the Hold-mode draft path (`dWrap`/`act`), and every `Vector4` uniform whose w acts as an on switch (the dolphin bug). `uFun`, `uThru`, `uPred` and `uGF/uGT` are all set every frame before use, so they're fine.
+- Fixed: **Reset this world** replaced the whole world object with its startup copy, wiping its current stage, dive and flock form. The startup copy was taken before Alien's flock was set to the ghoul, so resetting Alien lost the ghoul. Now it restores the world's settings in place and keeps `stage`, `flockForm` and `dive`.
+- Fixed: Wander **Speed**, **Riding speed** and **Walking pace** all wrote `opts.tspeed`, so a fast wander made the moped race. They are now `opts.tspeed` / `opts.rspeed` / `opts.hspeed` (both new ones default to the old 0.5).
+- Fixed: **Dolphin leaps** (button and key 9) ignored Hold mode; it now waits for Transition like other scene changes (`act`).
+- Checked in the preview: Alien reset keeps the ghoul and the stage; at Wander speed 3× the ride stays 4.5 m/s; in Hold, key 9 does nothing until Transition, then the dolphin starts.
+- Left as is (by design): camera-mode buttons, Seasons buttons, Fresh haircut and the flock moves act immediately even in Hold mode.
+
 ## Owner preferences (from this work)
 - Smooth, seamless, psychedelic; avoid generic "AI slop" looks. Lots of visible control, but no redundant controls (e.g. the flock camera lives only in the Camera tab).
 - Nothing auto-switches unless enabled; calm, steerable camera; transitions not too intense.

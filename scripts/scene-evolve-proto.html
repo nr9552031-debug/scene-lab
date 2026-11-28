@@ -2965,7 +2965,7 @@ function tsuStep(dt) {
   U.uSeaL.value = U.uWL.value + tsu.draw + tsu.flood + .35 * U.uFlat.value.w * Math.sin(U.uTime.value * TAU / 80); // with a tidal flat: a slow tide floods and bares the mussel beds
   U.uTsu.value.set(tsu.c[0], tsu.c[1], tsu.front, tsu.on ? tsu.amp : 0); U.uTsuD.value.set(tsu.d[0], tsu.d[1]);
 }
-const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, cine: true };
+const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, rspeed: .5, hspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, cine: true };
 // ================= emerging from underground: up a root, through the surface, up a growing plant =================
 let emerge = null, hero = null, heroRoot = null;
 const heroLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: LEAF_TEX, alphaTest: .45, side: THREE.DoubleSide, roughness: .8, color: new THREE.Color('#6aa33a') });
@@ -3190,11 +3190,11 @@ function camStep(dt) {
   if (hiker && life.trail) { // walk the trail at a hiker's pace
     const k2 = 1 - Math.exp(-dt * 1.2), tx = trailX(cam.z), tth = Math.atan2(trailDX(cam.z), 1);
     cam.x += (tx - cam.x) * k2; let dth = tth - cam.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth)); cam.th += dth * k2;
-    cam.z += 2.4 * Math.max(.2, opts.tspeed) * dt;
+    cam.z += 2.4 * Math.max(.2, opts.hspeed) * dt;
   } else if (ride && life.road) { // ride the road: glide onto the right-hand lane, then follow it
     const k2 = 1 - Math.exp(-dt * 1.2), tx = roadX(cam.z) + 2.1, tth = Math.atan2(roadDX(cam.z), 1);
     cam.x += (tx - cam.x) * k2; let dth = tth - cam.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth)); cam.th += dth * k2;
-    cam.z += 9 * Math.max(.2, opts.tspeed) * dt;
+    cam.z += 9 * Math.max(.2, opts.rspeed) * dt;
   } else { cam.x += Math.sin(cam.th) * v * dt; cam.z += Math.cos(cam.th) * v * dt; }
   const onPath = (ride && life.road) || (hiker && life.trail);
   const g0 = HJ(cam.x, cam.z), under = st.y < 0 && !onPath && !st.sea, diving = !!st.sea && !onPath;
@@ -3430,7 +3430,7 @@ section('world', 'World', true, (b) => {
   b.appendChild(el('div', 'sub', 'This world'));
   const acts = el('div', 'row'); b.appendChild(acts);
   const dice = el('button', '', 'New layout'); dice.onclick = act(() => { E().land.seed = Math.floor(Math.random() * 1e6); morphLand(); buildWorld(); });
-  const reset = el('button', '', 'Reset this world'); reset.onclick = () => { ENVS[envB] = JSON.parse(JSON.stringify(ORIG[envB])); for (const k of ['land', 'pal', 'water', 'dens', 'sky']) envChanged(k); buildWorld(); };
+  const reset = el('button', '', 'Reset this world'); reset.onclick = () => { const E = ENVS[envB], O = ORIG[envB]; for (const k in O) if (!['stage', 'flockForm', 'dive'].includes(k)) E[k] = JSON.parse(JSON.stringify(O[k])); for (const k of ['land', 'pal', 'water', 'dens', 'sky']) envChanged(k); buildWorld(); }; // the world's settings only: its stage, flock form and dive stay as they are
   acts.append(dice, reset);
   b.appendChild(el('div', 'tip', 'New layout keeps the look and reshapes the land. Reset puts this world back how it started.'));
 });
@@ -3539,8 +3539,8 @@ function buildCamSeg() { // Ride / Hiker only where this world has a road / trai
 function buildCamera() {
   const b = camBody; if (!b) return; b.innerHTML = '';
   if (camMode === 'wander') { slider(b, 'Speed', .1, 4, .05, () => Math.max(.1, opts.tspeed), (v) => { opts.tspeed = v; }, times); slider(b, 'Meander', 0, 1, .01, () => opts.meander, (v) => { opts.meander = v; }, (v) => (v < .02 ? 'straight' : pct(v))); }
-  if (camMode === 'ride') slider(b, 'Riding speed', .2, 4, .05, () => opts.tspeed, (v) => { opts.tspeed = v; }, times);
-  if (camMode === 'hiker') slider(b, 'Walking pace', .2, 4, .05, () => opts.tspeed, (v) => { opts.tspeed = v; }, times);
+  if (camMode === 'ride') slider(b, 'Riding speed', .2, 4, .05, () => opts.rspeed, (v) => { opts.rspeed = v; }, times);
+  if (camMode === 'hiker') slider(b, 'Walking pace', .2, 4, .05, () => opts.hspeed, (v) => { opts.hspeed = v; }, times);
   if (camMode === 'flock') { slider(b, 'Distance', 20, 220, 1, () => opts.fdist, (v) => { opts.fdist = v; }); slider(b, 'Flying height', 10, 150, 1, () => opts.falt, (v) => { opts.falt = v; }); }
   if (camMode === 'wander' || camMode === 'hover') chips(b, [['Lift up during world changes', () => opts.lift, (v) => { opts.lift = v; }]]);
   if (camMode === 'wander' || camMode === 'flock') { chips(b, [['Cinematic camera', () => opts.cine, (v) => { opts.cine = v; }]]); b.appendChild(el('div', 'tip', camMode === 'flock' ? 'Every 15 to 25 seconds a new shot, blended in slowly: alongside, out in front, chasing, low against the sky, far off on a long lens, a rising crane.' : 'Now and then a cinematic move: a low glide through the grass, a crane up for a reveal, a slow pan, a pause on a long lens, or a turn to watch the flock.')); }
@@ -3597,7 +3597,7 @@ function buildFlockForm() {
   const box = flockFormBox; if (!box) return; box.innerHTML = ''; const w = uiEnv(), e = ENVS[w];
   const fw = dWrap(box, () => flockForm(w), (v) => { e.flockForm = v; if (v === 'ants') setCamMode('ants'); else if (camMode === 'ants') setCamMode('wander'); buildFlockForm(); }); // Ants: down among the army ants (Ant's-eye camera)
   for (const [v, l] of flockForms(w)) { const bt = el('button', v === fw.get() ? 'on' : '', l); bt.onclick = () => { fw.set(v); buildFlockForm(); }; box.appendChild(bt); }
-  if (WET[w]) { const dl = el('button', opts.dolphin ? 'on' : '', 'Dolphin leaps <span style="opacity:.5">9</span>'); dl.title = 'The murmuration pours into the shape of a dolphin that leaps out of the sea and dives back in: birds in the air, a school of fish under the water'; dl.onclick = () => { opts.dolphin = !opts.dolphin; buildFlockForm(); }; box.appendChild(dl); }
+  if (WET[w]) { const dl = el('button', opts.dolphin ? 'on' : '', 'Dolphin leaps <span style="opacity:.5">9</span>'); dl.title = 'The murmuration pours into the shape of a dolphin that leaps out of the sea and dives back in: birds in the air, a school of fish under the water'; dl.onclick = act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); }); box.appendChild(dl); }
   if (fw.get() === 'ghoul') { const nx = el('button', '', 'Another drawing'); nx.title = 'Bring a different one of your drawings to life'; nx.onclick = () => ghoulNext(); box.appendChild(nx); }
 }
 section('flock', 'Flock', true, (b) => {
@@ -3688,7 +3688,7 @@ addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.targe
   if (k === 'h') togglePanel();
   if (k === 'u') diveToggle();
   if (k === 'm') { meToggle(!ME.on); buildLife(); }
-  if (k === '9' && WET[envB]) { opts.dolphin = !opts.dolphin; buildFlockForm(); }
+  if (k === '9' && WET[envB]) act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); })();
   const mk = { 1: 'scatter', 2: 'gather', 3: 'dive', 4: 'spiral', 5: 'ripple', 6: 'flash', 7: 'visit', 8: 'through' }[k]; if (mk) flockMove(mk);
   if (k === 'arrowleft' || k === 'a') keys.left = true; if (k === 'arrowright' || k === 'd') keys.right = true;
   if (k === 'arrowup') cam.pitch = Math.min(.6, cam.pitch + .05); if (k === 'arrowdown') cam.pitch = Math.max(-.4, cam.pitch - .05); });
