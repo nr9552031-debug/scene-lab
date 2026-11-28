@@ -184,6 +184,16 @@ A real-time, Bryce-like evolving landscape prototype built with three.js. It sta
 - Camera: Follow flock watches side-on from 200 m, circling slowly; while it lies down it comes in to 140 m and rises so the dunes don't hide it.
 - Checked in the preview: walk, lying down, resting and rising all seen. Screenshots: `docs/scene-lab-shots/camel-*.jpg`.
 
+## Giant horse with gaits (2026-11-28)
+- Flock → "The flock is" → **Giant horse** (Meadowlands only, key J): the flock becomes a ~22× horse (withers ~35 m). Pace buttons under it: **Stand / Walk / Trot / Canter / Gallop / Auto**; keys `[` and `]` go a gait slower or faster. Auto changes pace by itself, one gait at a time, with a rest now and then.
+- Same pattern as the camel: body template `FU.uHrsT` (`HRS_G`, parts in `w`: 0 body, 1 neck/head, 2.x legs, 3.x tail, 4.x mane, 5.x dust), `hrsHip` / `hrsLeg` + a branch in the velocity shader (`hk`), a JS block in `flockStep` (`FL.hrs`), framing in `flockCam`, buttons in `buildFlockForm` (`hrsGaitBox`), options `opts.horse`, `opts.hgait`, `opts.hauto`.
+- Gaits are real footfall patterns (`HRS_GAITS`): walk four-beat lateral, trot diagonal pairs, canter three-beat (right lead), gallop four-beat with a moment in the air. Each leg's beat (`uHrsO`) slides to the new gait the short way round, so changes are smooth. Life-size speeds are scaled by √G and stride rates by 1/√G (it moves like something huge: walk ~8 m/s, gallop ~65 m/s).
+- Hooves never slide: the stride's swing angle is worked out from the speed, duty and stride rate (`A = asin(v·D / (2·f·L))`), and planted legs stretch a touch so the hoof stays down. Bounce, fore-and-aft rocking, head nod, mane and tail streaming and hoof dust all follow the gait. Standing, it lowers its head and looks about.
+- Camera (Follow flock): alongside, ~190–230 m back, aim leading by its speed so the springs keep up at a gallop; the horizon is kept nearly level near the horse; the camera floor is raised ~9 m near the horse so it rides over the hills.
+- **Fix (affects every flock form):** the "rise up from the roots" camera move (`startEmerge`) no longer runs in Follow flock or Ant's-eye. It used to hijack the camera for ~7 s when a world grew out of its roots stage, dropping it underground and then jumping back. This may be one of the glitches the owner saw.
+- Checked in Electron with software WebGL (~10 fps): shaders compile (0 broken), the horse forms and is readable at walk, canter, gallop and stand; body stays 1.2 G above the ground; the camera stays 18–40 m above the ground through gallop → canter → stand. Not yet checked on the owner's Mac at full frame rate.
+- Screenshots: `docs/scene-lab-shots/horse-gallop.jpg`, `horse-canter.jpg`, `horse-stand.jpg`.
+
 ## Owner preferences (from this work)
 - Smooth, seamless, psychedelic; avoid generic "AI slop" looks. Lots of visible control, but no redundant controls (e.g. the flock camera lives only in the Camera tab).
 - Nothing auto-switches unless enabled; calm, steerable camera; transitions not too intense.

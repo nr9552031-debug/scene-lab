@@ -28,6 +28,11 @@ A standalone three.js prototype: an evolving, Bryce-like 3D landscape with many 
 
 Earlier that day (another session): crown shyness, flock through drawings, murmuration funnel, herds, the "Keep world colours" dial, the Dive switch, mountains rolling in, the ghoul, the Subterranean world, and the Seasons tab.
 
+## Built on 2026-11-28
+- **Scene Lab as an app** (no server): see How to run it.
+- **Giant horse** (Meadowlands, Flock → Giant horse, key J) with Stand / Walk / Trot / Canter / Gallop / Auto, keys [ and ]. Details in the notes.
+- **Fix:** the roots camera move no longer hijacks Follow flock (it dropped the camera underground for ~7 s).
+
 ## Open items
 - The owner hasn't confirmed that the glitches are gone. If they still see some, ask what it looks like (camera jump, stutter, flicker) and where.
 - Not verified: bare winter trees after a fix, Crystal caves up close, the ghoul in Wander mode.

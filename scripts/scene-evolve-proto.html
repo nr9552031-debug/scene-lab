@@ -1675,8 +1675,41 @@ FU.uCmlT = { value: (() => { const d = new Float32Array(FN * 4), G = CML_G;
     d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = w; }
   const tx = new THREE.DataTexture(d, FW, FW, THREE.RGBAFormat, THREE.FloatType); tx.needsUpdate = true; return tx; })() };
 Object.assign(FU, { uCml: { value: new THREE.Vector4(0, 0, 0, 0) }, uCmlF: { value: new THREE.Vector3(0, 0, 1) }, uCmlU: { value: new THREE.Vector3(0, 1, 0) }, uCmlV: { value: new THREE.Vector3() }, uCmlG: { value: new THREE.Vector4(0, 0, 0, 0) } });
+// a giant horse the flock can become (Meadowlands), ~22x life size, with real gaits. Origin at the middle of the barrel, 1.2 G above the ground; z toward the head.
+// w = part: 0 body, 1 neck and head, 2.x legs (2 + leg*0.25 + along*0.2; legs 0/1 front left/right, 2/3 hind; xyz = offset from the leg's line),
+// 3.x tail (3 + along*0.9; xyz = spread), 4.x mane (4 + hair length*0.9; xyz = root on the crest), 5.x dust off a hoof
+const HRS_G = 22, HRS_NK = [[0, .25, .75], [0, .55, 1.0], [0, .85, 1.2], [0, .98, 1.3]];
+FU.uHrsT = { value: (() => { const d = new Float32Array(FN * 4), G = HRS_G;
+  const ell = (cx, cy, cz, rx, ry, rz) => { const a = rnd() * TW, b = Math.acos(rnd() * 2 - 1), r = .85 + .15 * rnd(); return [(cx + Math.sin(b) * Math.cos(a) * rx * r) * G, (cy + Math.cos(b) * ry * r) * G, (cz + Math.sin(b) * Math.sin(a) * rz * r) * G]; };
+  const along = (P, t) => { const n = P.length - 1, sg = Math.min(n - 1, Math.floor(t * n)), u = t * n - sg, A = P[sg], B = P[sg + 1]; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; };
+  const POLL = [0, .98, 1.3], MUZ = [0, .5, 1.58], hl = Math.hypot(MUZ[1] - POLL[1], MUZ[2] - POLL[2]), hn = [0, (MUZ[2] - POLL[2]) / hl, -(MUZ[1] - POLL[1]) / hl]; // the head's axis and the direction across it
+  for (let i = 0; i < FN; i++) { const r = rnd(); let p, w;
+    if (r < .3) { const k = rnd(); p = k < .5 ? ell(0, 0, 0, .3, .36, .75) : k < .72 ? ell(0, .02, .62, .27, .37, .3) : k < .94 ? ell(0, .08, -.62, .3, .38, .36) : ell(0, .3, .45, .12, .15, .25); w = 0; } // barrel, chest, hindquarters, withers
+    else if (r < .4) { const t = rnd(), c = along(HRS_NK, t), rad = .2 - .1 * t, a = rnd() * TW; p = [Math.cos(a) * rad * .7 * G, (c[1] + Math.sin(a) * rad) * G, (c[2] - Math.sin(a) * rad * .35) * G]; w = 1; } // the neck, deep and arched
+    else if (r < .47) { if (rnd() < .07) { const sd = rnd() < .5 ? -1 : 1; p = [(sd * .06 + (rnd() - .5) * .03) * G, (1.1 + rnd() * .06) * G, (1.24 + (rnd() - .5) * .03) * G]; } // ears
+      else { const t = rnd(), rad = .11 - .04 * t, a = rnd() * TW; p = [Math.cos(a) * rad * .75 * G, (POLL[1] + (MUZ[1] - POLL[1]) * t + hn[1] * Math.sin(a) * rad) * G, (POLL[2] + (MUZ[2] - POLL[2]) * t + hn[2] * Math.sin(a) * rad) * G]; } w = 1; } // the long head
+    else if (r < .8) { const li = Math.floor(rnd() * 4), al = rnd(), fr = li < 2, a = rnd() * TW;
+      const rad = fr ? (al < .45 ? .085 - .04 * al : al < .55 ? .07 : al < .82 ? .045 : al < .92 ? .055 : .07) : (al < .4 ? .11 - .12 * al : al < .55 ? .065 : al < .82 ? .045 : al < .92 ? .055 : .07); // forearm or gaskin, knee or hock, cannon, fetlock, hoof
+      p = [Math.cos(a) * rad * G, 0, Math.sin(a) * rad * G]; w = 2 + li * .25 + Math.min(.999, al) * .2; }
+    else if (r < .87) { const t = rnd(), sp = .04 + .12 * t; p = [(rnd() - .5) * 2 * sp * G, (rnd() - .5) * .06 * G, (rnd() - .5) * .04 * G]; w = 3 + t * .9; } // the tail, fuller toward its end
+    else if (r < .92) { const t = rnd() * .85, c = along(HRS_NK, t), rad = .2 - .1 * t; p = [(rnd() - .5) * .03 * G, (c[1] + rad * .95) * G, (c[2] - rad * .3) * G]; w = 4 + rnd() * .9; } // the mane along the crest
+    else { p = [0, 0, 0]; w = 5 + Math.floor(rnd() * 4) * .25 + .01; } // dust
+    d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = w; }
+  const tx = new THREE.DataTexture(d, FW, FW, THREE.RGBAFormat, THREE.FloatType); tx.needsUpdate = true; return tx; })() };
+Object.assign(FU, { uHrs: { value: new THREE.Vector4(0, 0, 0, 0) }, uHrsF: { value: new THREE.Vector3(0, 0, 1) }, uHrsU: { value: new THREE.Vector3(0, 1, 0) }, uHrsV: { value: new THREE.Vector3() },
+  uHrsG: { value: new THREE.Vector4(0, 0, 0, .6) }, uHrsO: { value: new THREE.Vector4(.25, .75, 0, .5) }, uHrsN: { value: new THREE.Vector4(0, 0, 0, 0) } });
+// the horse's gaits, life size (the giant one goes sqrt(G) times faster with sqrt(G) times slower strides, so it moves like something huge):
+// speed m/s, strides per second, duty (share of the stride a hoof is down), knee fold, head nod, bounce twice / once a stride, pitch, tail and mane streaming,
+// and each leg's place in the footfall pattern [front left, front right, hind left, hind right]
+const HRS_GAITS = {
+  stand:  { v: 0,   f: 0,    D: .6,  K: 0,   nod: 0,    b2: 0,    b1: 0,   pitch: 0,   tail: 0,   mane: 0,   o: [.25, .75, 0, .5] },
+  walk:   { v: 1.6, f: .95,  D: .6,  K: .9,  nod: .07,  b2: .012, b1: 0,   pitch: .01, tail: .05, mane: .1,  o: [.25, .75, 0, .5] },  // four beats: hind left, front left, hind right, front right
+  trot:   { v: 4,   f: 1.35, D: .3,  K: 1.3, nod: .015, b2: .035, b1: 0,   pitch: .015, tail: .3, mane: .35, o: [0, .5, .5, 0] },     // diagonal pairs together
+  canter: { v: 7,   f: 1.6,  D: .25, K: 1.5, nod: .1,   b2: .01,  b1: .04, pitch: .05, tail: .6,  mane: .65, o: [.33, .6, 0, .33] },  // three beats, right lead: hind left; hind right with front left; front right
+  gallop: { v: 14,  f: 2.1,  D: .2,  K: 1.7, nod: .13,  b2: 0,    b1: .05, pitch: .07, tail: 1,   mane: 1,   o: [.5, .62, 0, .12] } }; // four beats and a moment in the air
+const HRS_ORDER = ['stand', 'walk', 'trot', 'canter', 'gallop'], HRS_NAME = { stand: 'Stand', walk: 'Walk', trot: 'Trot', canter: 'Canter', gallop: 'Gallop' };
 const velVar = gpu.addVariable('tVel', `${uniDecl}\n${NOISE}\n${MORPH}
-  uniform float uDt, uSpeed, uSepR, uAliR, uCohR, uPull, uRad, uSea, uLand, uSwirl, uWaveF, uPredR, uSurfF, uDens, uClr, uScat, uGath, uSpir, uDiveA, uAxLock, uCount; uniform vec3 uAC; uniform int uPhase; uniform vec3 uT1, uT2, uShapeAx; uniform vec4 uPred[3], uPulse, uPredV[3]; uniform float uFount, uSpdAir, uSpdLand, uSpdSea, uFunH; uniform vec4 uFun; uniform vec4 uDol; uniform vec3 uDolF, uDolU, uDolV; uniform vec2 uDolB; uniform sampler2D uDolT; uniform vec4 uDolK, uSpl; uniform float uSplS; uniform sampler2D uEagT; uniform vec4 uEag, uEagW[2], uEagS; uniform vec3 uEagC[2], uEagF[2], uEagU[2], uEagV[2], uEagP; uniform sampler2D uCmlT; uniform vec4 uCml, uCmlG; uniform vec3 uCmlF, uCmlU, uCmlV;
+  uniform float uDt, uSpeed, uSepR, uAliR, uCohR, uPull, uRad, uSea, uLand, uSwirl, uWaveF, uPredR, uSurfF, uDens, uClr, uScat, uGath, uSpir, uDiveA, uAxLock, uCount; uniform vec3 uAC; uniform int uPhase; uniform vec3 uT1, uT2, uShapeAx; uniform vec4 uPred[3], uPulse, uPredV[3]; uniform float uFount, uSpdAir, uSpdLand, uSpdSea, uFunH; uniform vec4 uFun; uniform vec4 uDol; uniform vec3 uDolF, uDolU, uDolV; uniform vec2 uDolB; uniform sampler2D uDolT; uniform vec4 uDolK, uSpl; uniform float uSplS; uniform sampler2D uEagT; uniform vec4 uEag, uEagW[2], uEagS; uniform vec3 uEagC[2], uEagF[2], uEagU[2], uEagV[2], uEagP; uniform sampler2D uCmlT; uniform vec4 uCml, uCmlG; uniform vec3 uCmlF, uCmlU, uCmlV; uniform sampler2D uHrsT; uniform vec4 uHrs, uHrsG, uHrsO, uHrsN; uniform vec3 uHrsF, uHrsU, uHrsV;
   const float CG=${CML_G.toFixed(1)};
   vec3 cmlHip(float li){ return vec3((mod(li,2.)>.5?1.:-1.)*.22*CG,-.25*CG,(li<1.5?1.:-1.)*.55*CG); }
   vec3 cmlLeg(float li,float al,vec3 d){ // a camel's leg: it paces (both legs on one side together); the knee lifts the foot as it swings forward; folded under when it lies down
@@ -1686,6 +1719,15 @@ const velVar = gpu.addVariable('tVel', `${uniDecl}\n${NOISE}\n${MORPH}
     else { vec3 kp=hip+vec3(0.,-.5*Lg*cos(th),.5*Lg*sin(th)); float a2=th-kn; p=kp+vec3(0.,-(al-.5)*Lg*cos(a2),(al-.5)*Lg*sin(a2)); }
     vec3 fo=hip+vec3(0.,-al*Lg*.15,sin(al*3.14159)*Lg*.3*(fr>.5?1.:-1.));
     return mix(p,fo,fr>.5?uCmlG.z:uCmlG.w)+d; }
+  const float HG=${HRS_G.toFixed(1)};
+  vec3 hrsHip(float li){ float sd=mod(li,2.)>.5?1.:-1.; return li<1.5?vec3(sd*.18*HG,-.25*HG,.62*HG):vec3(sd*.2*HG,-.2*HG,-.65*HG); }
+  vec3 hrsLeg(float li,float al,vec3 d){ // a horse's leg through its stride: in stance the hoof stays planted while the body passes over it; in swing the knee (front) or hock (hind) folds and the hoof flies forward
+    float Lg=(li<1.5?.95:1.)*HG, of=li<.5?uHrsO.x:li<1.5?uHrsO.y:li<2.5?uHrsO.z:uHrsO.w, s=fract(uHrsG.x+of), D=uHrsG.w, A=uHrsG.y, th, kn=0., st=1.;
+    if(s<D){ th=A*(1.-2.*s/D); st=min(1.25,1./max(cos(th),.5)); } // planted: the leg stretches a touch so the hoof stays on the ground as the leg swings under the body
+    else { float u=(s-D)/(1.-D); th=A*(2.*smoothstep(0.,1.,u)-1.); kn=uHrsG.z*sin(3.14159*u); }
+    vec3 hip=hrsHip(li); float L=.5*Lg*st;
+    if(al<.5) return hip+vec3(0.,-al*2.*L*cos(th),al*2.*L*sin(th))+d;
+    float a2=th-kn; return hip+vec3(0.,-L*cos(th),L*sin(th))+vec3(0.,-(al-.5)*2.*L*cos(a2),(al-.5)*2.*L*sin(a2))+d; }
   float landK(float w){ float r=fract(w*4.13)*.5; return smoothstep(r,r+.5,uLand); } /* each agent lands (or takes off) on its own beat, so the change ripples through the flock */ float seaK(float w){ float r=fract(w*7.31)*.5; return smoothstep(r,r+.5,uSea); } /* the same for diving in or surfacing */
   void main(){
     ivec2 id=ivec2(gl_FragCoord.xy); vec4 P=texelFetch(tPos,id,0), V=texelFetch(tVel,id,0); vec3 p=P.xyz, v=V.xyz; float lk=landK(P.w), sk=seaK(P.w), g0=hAt(p.xz), td=lk*(1.-smoothstep(1.,6.,p.y-g0)), sdw=sk*(1.-smoothstep(uSurfF-2.,uSurfF+1.,p.y));
@@ -1780,9 +1822,22 @@ const velVar = gpu.addVariable('tVel', `${uniDecl}\n${NOISE}\n${MORPH}
           q=mix(ft,ft+vec3((fract(P.w*5.1)-.5)*CG*.3,ag*CG*.12-ag*ag*CG*.035,-ag*CG*.22),walk); }
         vec3 R=normalize(cross(uCmlU,uCmlF)), tg=uCml.xyz+R*q.x+uCmlU*q.y+uCmlF*q.z;
         acc=mix(acc,(uCmlV+(tg-p)*2.6-v)*5.,ck); } }
+    float hk=0.; if(uHrs.w>0.){ // the horse: legs through the gait, the neck nodding, mane and tail streaming at speed, dust off the hooves
+      float jr=fract(P.w*3.71)*.55; hk=smoothstep(jr,jr+.45,uHrs.w);
+      if(hk>0.){ vec4 o=texelFetch(uHrsT,id,0); vec3 q=o.xyz; float pt=floor(o.w+1e-4), fr=o.w-pt;
+        if(pt==2.){ float li=floor(fr/.25+1e-3), al=clamp((fr-li*.25)/.2,0.,1.); q=hrsLeg(li,al,q); }
+        else if(pt==1.||pt==4.){
+          if(pt==4.){ float h=fr/.9, m=uHrsN.z; q+=vec3(sin(uTime*1.3+q.z*.05)*h*.04*HG+sin(uTime*9.+q.y*.2+h*4.)*h*.05*HG*m, h*.1*HG*(1.-m), -h*.3*HG*m); } // the mane lifts and streams back with speed
+          vec3 pv=vec3(0.,.25*HG,.75*HG), r=q-pv; float c=cos(uHrsN.x), sn=sin(uHrsN.x); q=pv+vec3(r.x,r.y*c-r.z*sn,r.y*sn+r.z*c); } // the head nods with the stride
+        else if(pt==3.){ float t=fr/.9, fl=uHrsN.y; q=vec3(0.,.3*HG,-HG)+mix(vec3(0.,-t*.8*HG,-t*.12*HG),vec3(0.,-t*.3*HG,-t*.8*HG),fl)+q*(.3+t)
+          +vec3((sin(uTime*1.6+sin(uTime*.41)*2.-t*2.)*.12*(1.-.6*fl)+sin(uTime*7.-t*6.)*.04*fl)*t*HG,0.,0.); } // hangs and swishes; streams out behind at a gallop
+        else if(pt==5.){ float li=floor(fr/.25+1e-3), ag=fract(uTime*.5+fract(P.w*13.7))*2.5; vec3 ft=hrsLeg(li,1.,vec3(0.));
+          q=mix(ft,ft+vec3((fract(P.w*5.1)-.5)*HG*.4,ag*HG*.15-ag*ag*HG*.04,-ag*HG*.3),uHrsN.w); }
+        vec3 R=normalize(cross(uHrsU,uHrsF)), tg=uHrs.xyz+R*q.x+uHrsU*q.y+uHrsF*q.z;
+        acc=mix(acc,(uHrsV+(tg-p)*2.6-v)*5.,hk); } }
     vec3 v0=v; v+=acc*uDt;
     float hgr=p.y-g;
-    float s=length(v), sMax=max(max(spd,fnl*uSpdAir)*1.35,max(dk*(length(uDolV)*1.6+30.),max(ek*(max(length(uEagV[0]),length(uEagV[1]))*1.5+uEagS.w*45.+40.),ck*(length(uCmlV)*1.6+40.)))), sMin=spd*mix(.55,0.,lk*(1.-smoothstep(.5,4.,hgr))); /* on the ground it may stop to graze */ // keeps its speed until its feet are down
+    float s=length(v), sMax=max(max(spd,fnl*uSpdAir)*1.35,max(dk*(length(uDolV)*1.6+30.),max(ek*(max(length(uEagV[0]),length(uEagV[1]))*1.5+uEagS.w*45.+40.),max(ck*(length(uCmlV)*1.6+40.),hk*(length(uHrsV)*1.6+40.))))), sMin=spd*mix(.55,0.,lk*(1.-smoothstep(.5,4.,hgr))); /* on the ground it may stop to graze */ // keeps its speed until its feet are down
     if(s>sMax) v*=sMax/s; if(s<sMin&&s>1e-4) v*=sMin/s;
     // bank into turns: how hard it is turning sideways sets its roll (eased), which flips the wings' silhouette as waves pass
     vec3 fw=normalize(v+vec3(0.,0.,1e-4)), sd=normalize(cross(vec3(0.,1.,0.),fw)); float turn=dot((v-v0)/max(uDt,1e-3),sd)/max(s,1.);
@@ -2169,6 +2224,34 @@ function flockStep(dt, uw, under) {
       K.V.copy(K.C).sub(prev).divideScalar(Math.max(dt, 1e-3));
       FU.uCml.value.set(K.C.x, K.C.y, K.C.z, K.k); FU.uCmlF.value.copy(K.F); FU.uCmlU.value.copy(K.U); FU.uCmlV.value.copy(K.V); FU.uCmlG.value.set(K.ph, K.A, K.kF, K.kH);
       FU.uT1.value.copy(K.C); FU.uT2.value.copy(K.C); } }
+  { // a giant horse in the Meadowlands, at the gait you choose (or changing pace by itself): each leg keeps its place in the footfall pattern,
+    // the hooves stay planted while the body passes over them, and speed, stride, bounce and nod ease from one gait into the next
+    const can = opts.horse && envB === 'meadowlands' && !antsNow && !ghoulNow && land < .5 && sea < .5; let K = FL.hrs;
+    if (can && !K) { const c0 = FL.Cs.clone(); K = FL.hrs = { k: 0, C: c0.clone(), base: c0.y, h: cam.th + Math.PI / 2, ph: 0, v: 0, F: new THREE.Vector3(0, 0, 1), Fp: new THREE.Vector3(0, 0, 1), U: new THREE.Vector3(0, 1, 0), V: new THREE.Vector3(),
+      cam: Math.atan2(cam.x - c0.x, cam.z - c0.z), wob: rnd() * 9, g: { ...HRS_GAITS.stand, o: [...HRS_GAITS.walk.o] }, autoG: 'walk', autoAt: t + 25 }; }
+    if (K) { K.k += ((can ? 1 : 0) - K.k) * (1 - Math.exp(-dt * .45)); if (!can && K.k < .01) { FL.hrs = null; FU.uHrs.value.w = 0; } }
+    if (FL.hrs) { const G = HRS_G, sq = Math.sqrt(G), Hb = 1.2 * G, up = new THREE.Vector3(0, 1, 0);
+      if (opts.hauto && t > K.autoAt) { const i = HRS_ORDER.indexOf(K.autoG), j = i <= 1 && rnd() < .25 ? (i ? 0 : 1) : Math.max(1, Math.min(4, i + (rnd() < (i >= 3 ? .7 : .4) ? -1 : 1))); // one gait at a time, up or down; a rest now and then
+        K.autoG = HRS_ORDER[j]; K.autoAt = t + { stand: 12, walk: 22, trot: 16, canter: 14, gallop: 9 }[K.autoG] * (.8 + .5 * rnd()); }
+      const gn = opts.hauto ? K.autoG : opts.hgait; K.gait = gn; const want = HRS_GAITS[gn], g = K.g, e = 1 - Math.exp(-dt * .8);
+      for (const n of ['v', 'f', 'D', 'K', 'nod', 'b2', 'b1', 'pitch', 'tail', 'mane']) g[n] += (want[n] - g[n]) * e;
+      for (let i = 0; i < 4; i++) { const dd = want.o[i] - g.o[i]; g.o[i] += (dd - Math.round(dd)) * e; } // each leg slides to its new beat the short way round
+      K.v = g.v * sq; const f = g.f / sq, A = Math.min(.8, Math.asin(Math.min(.99, K.v * g.D / (2 * Math.max(f, 1e-3) * .97 * G)))); // the stride's swing is set by the speed, so the hooves never slide
+      K.ph += f * dt; const P2 = TW * K.ph, aK = Math.min(1, A / .5);
+      const dx = cam.x - K.C.x, dz = cam.z - K.C.z, turnMax = .05 + K.v / 450; let wantH = K.h + (SL.noise.vnoise(t * .02, K.wob, 3) - .5) * .8 * dt;
+      if (Math.hypot(dx, dz) > 450) wantH = Math.atan2(dx, dz); K.h += Math.max(-turnMax * dt, Math.min(turnMax * dt, Math.atan2(Math.sin(wantH - K.h), Math.cos(wantH - K.h)))); // roams, never too far from you
+      const prev = K.C.clone(), fx = Math.sin(K.h), fz = Math.cos(K.h); K.C.x += fx * K.v * dt; K.C.z += fz * K.v * dt;
+      const gAt = (o) => (HJ(K.C.x + fx * o + fz * .2 * G, K.C.z + fz * o - fx * .2 * G) + HJ(K.C.x + fx * o - fz * .2 * G, K.C.z + fz * o + fx * .2 * G)) / 2; // the ground under a pair of hooves
+      const fy = gAt(.62 * G), ry = gAt(-.65 * G); K.base += ((fy + ry) / 2 + Hb - K.base) * (1 - Math.exp(-dt * 4));
+      K.C.y = K.base + (g.b2 * Math.cos(2 * P2) + g.b1 * Math.cos(P2 - .6)) * G * aK; // the bounce of the gait
+      K.F.lerp(new THREE.Vector3(fx * 1.27 * G, fy - ry, fz * 1.27 * G).normalize(), 1 - Math.exp(-dt * 3)).normalize();
+      K.Fp.copy(K.F).addScaledVector(up, -g.pitch * Math.sin(P2) * aK).normalize(); // rocking fore and aft in the canter and gallop
+      K.U.copy(up).addScaledVector(K.Fp, -K.Fp.y).normalize().applyAxisAngle(K.Fp, .025 * Math.sin(P2) * aK);
+      K.V.copy(K.C).sub(prev).divideScalar(Math.max(dt, 1e-3));
+      const idle = 1 - aK, nk = g.nod * Math.sin(P2 + .8) * aK + idle * (.12 + .1 * Math.sin(t * .23 + K.wob) + .05 * Math.sin(t * .61)); // standing, it lowers its head and looks about
+      FU.uHrs.value.set(K.C.x, K.C.y, K.C.z, K.k); FU.uHrsF.value.copy(K.Fp); FU.uHrsU.value.copy(K.U); FU.uHrsV.value.copy(K.V);
+      FU.uHrsG.value.set(K.ph, A, g.K, g.D); FU.uHrsO.value.set(g.o[0], g.o[1], g.o[2], g.o[3]); FU.uHrsN.value.set(nk, g.tail, g.mane, Math.min(1, Math.max(0, (g.v - 2.5) / 5)));
+      FU.uT1.value.copy(K.C); FU.uT2.value.copy(K.C); } }
   FU.uDens.value = mix3(.45, .25, 0) * opts.fripple;
   // ripples: now and then a jink runs through the flock from one edge; a falcon's dive always sets one off
   FL.nextPulse ??= t + 3;
@@ -2200,7 +2283,7 @@ function flockCam(dt) { // a fluid, drifting camera that travels with the flock
   const elev = sea ? .25 * Math.sin(t * .05) : land ? .25 + .1 * Math.sin(t * .06) : .08 + .2 * Math.sin(t * .057 + .4) * (1 - close); // level with the flock or above it: looking across or down at it, with land behind, not up into bright sky
   let x = T.x + Math.sin(ang) * d, z = T.z + Math.cos(ang) * d, y = T.y + d * elev + cam.pitch * 25;
   { // the shot director: now and then a new shot, blended in over seconds (never a cut): alongside, leading, chasing, low against the sky, far off on a long lens, a slow rising crane
-    const SD = (FL.dir ||= { cur: 'drift', t0: -99, next: t + 12, side: 1, a0: 0, len: 6, from: null, last: null }), ok = opts.cine && !sea && !(FL.land > .02) && !FL.dol && !FL.eag && !FL.cml; // (the dolphin has its own framing)
+    const SD = (FL.dir ||= { cur: 'drift', t0: -99, next: t + 12, side: 1, a0: 0, len: 6, from: null, last: null }), ok = opts.cine && !sea && !(FL.land > .02) && !FL.dol && !FL.eag && !FL.cml && !FL.hrs; // (the dolphin has its own framing)
     const vl = Math.hypot(FL.Vs.x, FL.Vs.z), fx = vl > .5 ? FL.Vs.x / vl : Math.sin(FL.hdg), fz = vl > .5 ? FL.Vs.z / vl : Math.cos(FL.hdg), D0 = opts.fdist, x0 = x, y0 = y, z0 = z;
     const shot = (k) => { const sx = fz * SD.side, sz = -fx * SD.side; switch (k) {
       case 'track': return [T.x + sx * D0 * .8, T.y + D0 * .04, T.z + sz * D0 * .8, 0]; // alongside, matching its speed
@@ -2238,11 +2321,15 @@ function flockCam(dt) { // a fluid, drifting camera that travels with the flock
   if (FL.cml) { // the camel: from the side, low over the sand, far enough back for the whole animal
     const K = FL.cml, w = Math.min(1, K.k * 1.3); K.cam += .025 * dt; const rest = (K.kF + K.kH) / 2, R2 = 200 - 60 * rest, dx = K.C.x + Math.sin(K.cam) * R2, dz = K.C.z + Math.cos(K.cam) * R2, dy = Math.max(groundRing(dx, dz, 12) + 10, K.C.y - 4 + 22 * rest) + cam.pitch * 25; /* lying down, it is low: come closer and look over the dunes */
     x += (dx - x) * w; z += (dz - z) * w; y += (dy - y) * w; T.x += (K.C.x - T.x) * w; T.y += (K.C.y + 6 - T.y) * w; T.z += (K.C.z - T.z) * w; }
+  if (FL.hrs) { // the horse: alongside it, a long way back for the whole animal, running with it (the aim leads by its speed so the springs keep up)
+    const K = FL.hrs, w = Math.min(1, K.k * 1.3), ld = 1.8; K.cam += .02 * dt; const sp = Math.min(1, K.v / 60), R2 = 190 + 40 * sp, a = K.cam,
+      cx = K.C.x + K.V.x * ld, cz = K.C.z + K.V.z * ld, dx = cx + Math.sin(a) * R2, dz = cz + Math.cos(a) * R2, dy = Math.max(groundRing(dx, dz, 12) + 10, groundRing(dx + K.V.x * 1.5, dz + K.V.z * 1.5, 12) + 10, groundRing(cam.x, cam.z, 12) + 10, K.C.y - 2) + cam.pitch * 25; /* at a gallop, it rises for the hill ahead before it gets there */
+    x += (dx - x) * w; z += (dz - z) * w; y += (dy - y) * w; T.x += (cx - T.x) * w; T.y += (K.C.y + 4 - T.y) * w; T.z += (cz - T.z) * w; }
   // springs (smooth in position and speed: no starts, stops or jerks)
   const S = (FL.camS ||= { p: new THREE.Vector3(cam.x, cam.y, cam.z), v: new THREE.Vector3(), l: (cam.look || T).clone(), lv: new THREE.Vector3(), roll: 0, fov: opts.fov });
   const SA = (S.acc ||= new THREE.Vector3()), SG = (S.goal ||= new THREE.Vector3());
   const spring = (pos, vel, tgt, w) => { SA.set((tgt.x - pos.x) * w * w - 2 * w * vel.x, (tgt.y - pos.y) * w * w - 2 * w * vel.y, (tgt.z - pos.z) * w * w - 2 * w * vel.z); vel.addScaledVector(SA, dt); pos.addScaledVector(vel, dt); return SA; };
-  const floorAt = (px, pz) => sea ? groundRing(px, pz, 6) + 2 : Math.max(groundRing(px, pz, 9), U.uSeaL.value) + 2.5;
+  const floorAt = (px, pz) => sea ? groundRing(px, pz, 6) + 2 : Math.max(groundRing(px, pz, 9), U.uSeaL.value) + 2.5 + (FL.hrs ? 9 * FL.hrs.k : 0); // (running with the horse, it keeps well clear of the hills it races over)
   const fNow = floorAt(S.p.x, S.p.z); S.floor = S.floor == null ? fNow : S.floor + (fNow - S.floor) * (1 - Math.exp(-dt * 6)); // the floor under the camera, smoothed
   if (!sea) y = Math.max(y, S.floor + 1.5); // the spring never pulls into the ground, so nothing fights it
   const acc = spring(S.p, S.v, SG.set(x, y, z), sea ? 1.1 : .9);
@@ -2254,7 +2341,7 @@ function flockCam(dt) { // a fluid, drifting camera that travels with the flock
   // bank into the curve, plus a slow dreamy sway; the view breathes wider as it plunges in
   const fwd = shX.copy(S.l).sub(S.p).normalize(), right = shY.crossVectors(fwd, UPV).normalize();
   const bankT = Math.max(-.5, Math.min(.5, -acc.dot(right) * .02 * ps)) + Math.sin(t * .13) * .07 * ps + Math.sin(t * .041 + 2) * .05 * ps;
-  S.roll += (bankT - S.roll) * (1 - Math.exp(-dt * 1.5)); camera.rotateZ(S.roll);
+  S.roll += (bankT * (1 - .85 * (FL.hrs ? FL.hrs.k : 0)) - S.roll) * (1 - Math.exp(-dt * 1.5)); camera.rotateZ(S.roll); // (alongside the horse the horizon stays nearly level)
   const fovT = Math.max(18, opts.fov + (14 * close + 4 * Math.sin(t * .09)) * ps + (FL.dirFov || 0)); S.fov += (fovT - S.fov) * (1 - Math.exp(-dt * 1.2));
   if (Math.abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   cam.th = Math.atan2(S.l.x - S.p.x, S.l.z - S.p.z);
@@ -3005,7 +3092,7 @@ function go(key, user = false) {
   U.uGF.value.set(from.green, from.dry, from.snow, from.roots); U.uGT.value.set(to.green, to.dry, to.snow, to.roots); if (ENVS[envB]) ENVS[envB].stage = key;
   U.uGrowO.value.set(camera.position.x, camera.position.z); for (const L of layers) L.extra.uGDir.value = (to[L.extra.__param] ?? 0) >= (from[L.extra.__param] ?? 0) ? 1 : -1;
   if (cut) { for (const k of P) cur[k] = to[k]; prog = 1; here = key; for (const k of P) U['u_' + k].value = cur[k]; }
-  else if (typeof startEmerge === 'function') { if (wasUnder && !nowUnder && !ride && !hiker && opts.emerge) startEmerge(key); else if (!nowUnder) fadeHero(); }
+  else if (typeof startEmerge === 'function') { if (wasUnder && !nowUnder && !ride && !hiker && camMode !== 'flock' && camMode !== 'ants' && opts.emerge) startEmerge(key); /* (not while following the flock: it would pull the camera away underground for seconds) */ else if (!nowUnder) fadeHero(); }
   ui();
 }
 function growStep(dt, sp) {
@@ -3096,7 +3183,7 @@ function tsuStep(dt) {
   U.uSeaL.value = U.uWL.value + tsu.draw + tsu.flood + .35 * U.uFlat.value.w * Math.sin(U.uTime.value * TAU / 80); // with a tidal flat: a slow tide floods and bares the mussel beds
   U.uTsu.value.set(tsu.c[0], tsu.c[1], tsu.front, tsu.on ? tsu.amp : 0); U.uTsuD.value.set(tsu.d[0], tsu.d[1]);
 }
-const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, rspeed: .5, hspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, eagles: false, camel: false, cine: true };
+const opts = { look: { ...{ psyL: .35, ink: .55, bands: .2, flow: .35, grain: .3, cycle: .025, pal: 'acid' } }, lookName: 'custom', glide: true, rain: 0, instant: false, fripple: 1, herd: false, autoSplit: true, preds: true, fspeed: 1, fspread: 1, fpull: 1.2, fswirl: 1, fwave: 1, fdist: 75, falt: 40, tsuSize: 1, autoWorld: false, worldEvery: 40, speed: 1, tspeed: .5, rspeed: .5, hspeed: .5, meander: .12, fov: 50, transLen: 6, psy: 0, exposure: .6, birds: true, butterflies: true, pollen: true, murmur: true, lift: false, sweep: true, carry: true, autoRes: true, glow: false, emerge: true, baitBall: true, shy: true, fshape: 'free', fstretch: 1, fthick: 1, fdense: 1, fcount: 1, fmagic: 1, psyAll: 1, artSize: 1, artSky: true, artPsy: true, fvisit: true, dolphin: false, eagles: false, camel: false, horse: false, hgait: 'walk', hauto: false, cine: true };
 // ================= emerging from underground: up a root, through the surface, up a growing plant =================
 let emerge = null, hero = null, heroRoot = null;
 const heroLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: LEAF_TEX, alphaTest: .45, side: THREE.DoubleSide, roughness: .8, color: new THREE.Color('#6aa33a') });
@@ -3723,7 +3810,7 @@ const WET = { ocean: 1, coast: 1 }, DRY = { meadowlands: 1, peaks: 1, coast: 1, 
 const flockForms = (w) => [['birds', 'Birds'], ...(w === 'meadowlands' ? [['ants', 'Ants']] : []), ...(w === 'alien' ? [['ghoul', 'Ghoul']] : []), ...(WET[w] ? [['fish', 'Fish'], ['auto', 'Auto']] : []), ...(DRY[w] && !WET[w] ? [['herd', `Herd (${HERD_NAME[herdOf(w)]})`]] : [])];
 ENVS.alien.flockForm ??= 'ghoul'; // the alien world's flock is your ghoul
 const flockForm = (w) => { const f = ENVS[w].flockForm; return flockForms(w).some(([v]) => v === f) ? f : WET[w] ? 'auto' : 'birds'; };
-let flockFormBox = null;
+let flockFormBox = null, hrsGaitBox = null;
 function buildFlockForm() {
   const box = flockFormBox; if (!box) return; box.innerHTML = ''; const w = uiEnv(), e = ENVS[w];
   const fw = dWrap(box, () => flockForm(w), (v) => { e.flockForm = v; if (v === 'ants') setCamMode('ants'); else if (camMode === 'ants') setCamMode('wander'); buildFlockForm(); }); // Ants: down among the army ants (Ant's-eye camera)
@@ -3731,11 +3818,16 @@ function buildFlockForm() {
   if (WET[w]) { const dl = el('button', opts.dolphin ? 'on' : '', 'Dolphin leaps <span style="opacity:.5">9</span>'); dl.title = 'The murmuration pours into the shape of a dolphin that leaps out of the sea and dives back in: birds in the air, a school of fish under the water'; dl.onclick = act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); }); box.appendChild(dl); }
   if (w === 'peaks') { const eg = el('button', opts.eagles ? 'on' : '', 'Eagles <span style="opacity:.5">0</span>'); eg.title = 'The murmuration becomes two great birds of prey that soar, fight, lock talons and cartwheel down together'; eg.onclick = act(() => { opts.eagles = !opts.eagles; buildFlockForm(); }); box.appendChild(eg); }
   if (w === 'desert') { const cb = el('button', opts.camel ? 'on' : '', 'Giant camel <span style="opacity:.5">C</span>'); cb.title = 'The murmuration becomes a giant camel pacing across the dunes; now and then it lies down and gets up again'; cb.onclick = act(() => { opts.camel = !opts.camel; buildFlockForm(); }); box.appendChild(cb); }
+  if (w === 'meadowlands') { const hb = el('button', opts.horse ? 'on' : '', 'Giant horse <span style="opacity:.5">J</span>'); hb.title = 'The murmuration becomes a giant horse that walks, trots, canters and gallops across the meadows'; hb.onclick = act(() => { opts.horse = !opts.horse; buildFlockForm(); }); box.appendChild(hb); }
+  const gb = hrsGaitBox; if (gb) { gb.innerHTML = ''; gb.style.display = w === 'meadowlands' && opts.horse ? '' : 'none';
+    for (const v of [...HRS_ORDER, 'auto']) { const on = v === 'auto' ? opts.hauto : !opts.hauto && opts.hgait === v, bt = el('button', on ? 'on' : '', v === 'auto' ? 'Auto' : HRS_NAME[v]);
+      bt.style.padding = '4px 3px'; bt.title = v === 'auto' ? 'It changes pace by itself, one gait at a time' : 'Keys [ and ] go a gait slower or faster'; bt.onclick = () => { if (v === 'auto') opts.hauto = !opts.hauto; else { opts.hauto = false; opts.hgait = v; } buildFlockForm(); }; gb.appendChild(bt); } }
   if (fw.get() === 'ghoul') { const nx = el('button', '', 'Another drawing'); nx.title = 'Bring a different one of your drawings to life'; nx.onclick = () => ghoulNext(); box.appendChild(nx); }
 }
 section('flock', 'Flock', true, (b) => {
   b.appendChild(el('div', 'sub', 'The flock is'));
   flockFormBox = el('div', 'seg'); b.appendChild(flockFormBox); // filled per world by ui()
+  hrsGaitBox = el('div', 'seg'); hrsGaitBox.title = 'The horse\'s pace'; b.appendChild(hrsGaitBox); // the giant horse's gaits (Meadowlands)
   const acts = el('div', 'row'); b.appendChild(acts);
   const sp = el('button', '', 'Split now'); sp.onclick = act(() => { FL.splitT = U.uTime.value; }); acts.appendChild(sp);
   chips(b, [['Split and rejoin by itself', () => opts.autoSplit, (v) => { opts.autoSplit = v; }], ['Predators', () => opts.preds, (v) => { opts.preds = v; }], ['Bait ball when sharks attack', () => opts.baitBall, (v) => { opts.baitBall = v; }], ['Visit your drawings', () => opts.fvisit, (v) => { opts.fvisit = v; }], ['Flock carries world changes', () => opts.sweep, (v) => { opts.sweep = v; }]]);
@@ -3822,6 +3914,8 @@ addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.targe
   if (k === 'u') diveToggle();
   if (k === 'm') { meToggle(!ME.on); buildLife(); }
   if (k === 'c' && envB === 'desert') act(() => { opts.camel = !opts.camel; buildFlockForm(); })();
+  if (k === 'j' && envB === 'meadowlands') act(() => { opts.horse = !opts.horse; buildFlockForm(); })();
+  if ((k === '[' || k === ']') && envB === 'meadowlands' && opts.horse) { const i = HRS_ORDER.indexOf(opts.hauto && FL.hrs ? FL.hrs.gait : opts.hgait); opts.hauto = false; opts.hgait = HRS_ORDER[Math.max(0, Math.min(4, i + (k === ']' ? 1 : -1)))]; buildFlockForm(); }
   if (k === '0' && envB === 'peaks') act(() => { opts.eagles = !opts.eagles; buildFlockForm(); })();
   if (k === '9' && WET[envB]) act(() => { opts.dolphin = !opts.dolphin; buildFlockForm(); })();
   const mk = { 1: 'scatter', 2: 'gather', 3: 'dive', 4: 'spiral', 5: 'ripple', 6: 'flash', 7: 'visit', 8: 'through' }[k]; if (mk) flockMove(mk);
