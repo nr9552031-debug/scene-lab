@@ -34,6 +34,9 @@ function createWindow() {
 }
 
 const isMac = process.platform === 'darwin';
+// Windows: Chrome's default WebGL path turns shaders into DirectX, which hangs on our big shaders
+// (the page froze before its first frame). OpenGL compiles them quickly.
+if (process.platform === 'win32') app.commandLine.appendSwitch('use-angle', 'gl');
 Menu.setApplicationMenu(Menu.buildFromTemplate([
   ...(isMac ? [{ role: 'appMenu' }] : []),
   { label: 'View', submenu: [
