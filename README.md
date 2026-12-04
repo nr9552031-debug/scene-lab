@@ -1,3 +1,10 @@
+# ⚠️ MOVED: this repo is no longer used
+
+Everything here (all branches and history) now lives in **https://github.com/nr9552031-debug/lumen** under `archive/repos/scene-lab/`.
+Scene Lab and Lumen are one project in that repo. Don't work here.
+
+---
+
 # Scene Lab
 
 An evolving, Bryce-like 3D landscape: many worlds, stages and seasons, a murmuration flock that becomes fish, herds, a dolphin, eagles, a camel or a horse, and the owner's drawings. three.js, fully offline.
